@@ -309,6 +309,9 @@ exec env QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Breeze /usr/libexec/kf6/polk
 # kwallet
 exec /usr/libexec/pam_kwallet_init
 
+#fcitx5
+exec fcitx5 -d 
+
 ### Appearance
 
 # Tokyo Night palette
