@@ -80,6 +80,9 @@ input type:pointer {
     bindsym $mod+Shift+$up move up
     bindsym $mod+Shift+$right move right
 
+    # Focus urgent
+    bindsym $mod+x [urgent=latest] focus
+
     # Focus monitor
     bindsym $mod+Ctrl+$left focus output left
     bindsym $mod+Ctrl+$down focus output down
