@@ -83,6 +83,7 @@
             "custom/nightlight",
             "power-profiles-daemon",
             "idle_inhibitor",
+            "backlight",
             "battery"
         ]
     },
@@ -113,6 +114,15 @@
                 "type": "audio-in"
             }
         ]
+    },
+    "backlight": {
+        "format": "{icon} {percent}%",
+        "format-icons": [
+            "󰃞",
+            "󰃟",
+            "󰃠"
+        ],
+        "scroll-step": 5
     },
     "cpu": {
         "interval": 1,

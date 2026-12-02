@@ -42,6 +42,11 @@ input type:pointer {
     pointer_accel 0.2
 }
 
+input type:touchpad {
+    click_method button_areas
+    pointer_accel 0.1
+}
+
 ### Key bindings
 #
 # Basics:
@@ -185,8 +190,15 @@ input type:pointer {
     bindsym --locked XF86AudioStop exec playerctl stop
 
     # Special keys to adjust brightness via brightnessctl
-    bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
-    bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+    bindsym --locked XF86MonBrightnessDown exec brightnessctl -c backlight set 5%-
+    bindsym --locked XF86MonBrightnessUp exec brightnessctl -c backlight set 5%+
+
+    # Keyboard backlight
+    bindsym --locked XF86KbdBrightnessUp exec brightnessctl -d '*kbd_backlight' set 10%+
+    bindsym --locked XF86KbdBrightnessDown exec brightnessctl -d '*kbd_backlight' set 10%-
+
+    bindsym --locked $mod+F1 exec brightnessctl -d '*kbd_backlight' set 10%-
+    bindsym --locked $mod+F2 exec brightnessctl -d '*kbd_backlight' set 10%+
 
     # Toggle the notification center
     bindsym $mod+Shift+n exec swaync-client -t -sw
@@ -304,10 +316,8 @@ exec tailscale systray
 exec swaync
 
 # polkit auth agent
-exec env QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Breeze /usr/libexec/kf6/polkit-kde-authentication-agent-1
+exec /usr/libexec/polkit-mate-authentication-agent-1
 
-# kwallet
-exec /usr/libexec/pam_kwallet_init
 
 #fcitx5
 exec fcitx5 -d 
