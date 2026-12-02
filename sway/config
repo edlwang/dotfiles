@@ -51,6 +51,8 @@ input type:touchpad {
     pointer_accel 0.1
 }
 
+mouse_warping container
+
 ### Key bindings
 #
 # Basics:
