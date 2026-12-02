@@ -318,6 +318,8 @@ exec swaync
 # polkit auth agent
 exec /usr/libexec/polkit-mate-authentication-agent-1
 
+# asahi tray shenanigans
+exec ~/.local/bin/xembsni
 
 #fcitx5
 exec fcitx5 -d 
