@@ -251,8 +251,8 @@
         "on-click-right": "swaymsg 'exec $term -e env NEWT_COLORS_FILE=\"${XDG_CONFIG_HOME:-$HOME/.config}/nmtui/palette\" NMT_NEWT_COLORS_FILE=\"${XDG_CONFIG_HOME:-$HOME/.config}/nmtui/palette\" nmtui edit'"
     },
     "pulseaudio": {
-        "format": "{format_source}  {icon}  {volume}%",
-        "format-muted": "{format_source}  󰖁  {volume}%",
+        "format": "{format_source}  {icon} {volume}%",
+        "format-muted": "{format_source}  󰖁 {volume}%",
         "format-source": "󰍬",
         "format-source-muted": "󰍭",
         "format-icons": {

@@ -80,7 +80,8 @@ window#waybar {
 #memory,
 #custom-gpu,
 #clock,
-#custom-nightlight {
+#custom-nightlight,
+#backlight {
     padding: 0 6px;
 }
 
