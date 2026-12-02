@@ -178,6 +178,7 @@
         }
     },
     "battery": {
+        "on-click": "gnome-power-statistics",
         "interval": 30,
         "format": "{icon} {capacity}%",
         "format-plugged": " {capacity}%",
