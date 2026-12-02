@@ -3,6 +3,10 @@
 # brightnessctl, grimshot, wlsunset, systemctl, waybar, NetworkManager-tui,
 # SwayNotificationCenter, pavucontrol, blueman
 
+# other de components
+# thunar, thunar-archive-plugin, file-roller, imv, mpv, mpv-mpris, mousepad
+# gnome-disk-utility
+
 ### Variables
 #
 # Logo key. Use Mod1 for Alt.
@@ -342,6 +346,7 @@ gaps outer 0
 smart_gaps on
 default_border pixel 2
 default_floating_border normal 2
+
 
 #                       border   background text      indicator  child_border
 client.focused          $accent  $accent    $base     $indicator $accent
