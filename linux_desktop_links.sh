@@ -19,6 +19,7 @@ sway/utilities-menu.sh|sway/utilities-menu.sh|sway
 sway/window-switcher.sh|sway/window-switcher.sh|sway
 swaylock/config|swaylock/config|swaylock
 fuzzel/fuzzel.ini|fuzzel/fuzzel.ini|
+fcitx5/conf/waylandim.conf|fcitx5/conf/waylandim.conf|fcitx5/conf
 nmtui/palette|nmtui/palette|nmtui
 swaync/config.json|swaync/config.json|swaync
 swaync/style.css|swaync/style.css|swaync

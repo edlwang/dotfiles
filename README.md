@@ -44,7 +44,7 @@ auto-reloads its config on save.
 ├── init.sh             Idempotent setup: symlinks dotfiles (config-only)
 ├── doctor.sh           Read-only dependency, version, and symlink diagnostics
 ├── check.sh            Read-only repository configuration smoke checks
-├── init_linux.sh       Linux setup hook (Sway, swaylock, Fuzzel, Waybar, swaync, nmtui)
+├── init_linux.sh       Linux setup hook (Sway, swaylock, Fuzzel, Fcitx5, Waybar, swaync, nmtui)
 ├── init_windows.sh     Windows setup hook (enables real symlinks)
 ├── linux_desktop_links.sh  Linux desktop symlink list for setup and doctor
 ├── shellenv            Sets $SYSTEM_OS + shared shell helpers; sourced by bashrc + init.sh
@@ -72,6 +72,7 @@ auto-reloads its config on save.
 ├── sway/window-switcher.sh  Fuzzel window switcher → installed alongside the Sway config
 ├── swaylock/config     Linux swaylock config → ~/.config/swaylock/config (or $XDG_CONFIG_HOME/swaylock/config)
 ├── fuzzel/fuzzel.ini   Linux Fuzzel config → ~/.config/fuzzel/fuzzel.ini (or $XDG_CONFIG_HOME/fuzzel/fuzzel.ini)
+├── fcitx5/conf/waylandim.conf  Linux Fcitx5 Wayland config → ${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf/waylandim.conf
 ├── waybar/             Linux Waybar config, stylesheet, and helpers → ~/.config/waybar/ (or $XDG_CONFIG_HOME/waybar/)
 ├── swaync/             Linux SwayNotificationCenter config and stylesheet → ~/.config/swaync/ (or $XDG_CONFIG_HOME/swaync/)
 ├── nmtui/palette       Linux nmtui colors → ~/.config/nmtui/palette (or $XDG_CONFIG_HOME/nmtui/palette)
@@ -390,6 +391,12 @@ If `local.conf` is missing from the Sway config directory, setup copies
 `sway/local.conf.example` there. Replace the placeholders in your copy before
 loading the Sway config. Re-running setup preserves your local file. macOS and
 Windows skip this setup.
+
+Setup also links `fcitx5/conf/waylandim.conf` and backs up any replaced file
+under `fcitx5/conf/` in the backup directory. `PersistentVirtualKeyboard=True`
+keeps the Fcitx5 virtual keyboard across input-method activations to work
+around keyboard-state initialization issues under Sway. Restart Fcitx5
+after setup to load the setting.
 
 Sway starts Waybar as its status bar. On Linux, `init.sh` links
 `waybar/config.jsonc` to `waybar/config` under `${XDG_CONFIG_HOME:-$HOME/.config}`
