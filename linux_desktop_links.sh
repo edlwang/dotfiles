@@ -11,6 +11,7 @@ for_each_linux_desktop_link() {
         "$callback" "$DOTFILES_PATH/$source" "$config_dir/$destination" "$backup_subdir"
     done 3<<'LINKS'
 sway/config|sway/config|
+sway/power-menu.sh|sway/power-menu.sh|sway
 swaylock/config|swaylock/config|swaylock
 fuzzel/fuzzel.ini|fuzzel/fuzzel.ini|
 nmtui/palette|nmtui/palette|nmtui

@@ -259,46 +259,10 @@ mode $mode_screenshot {
     bindsym $mod+p mode default
 }
 
-# System mode
-set $mode_system System: [l]ock [s]uspend [e]xit [r]eboot [p]ower off
-set $mode_logout Logout? [y]es [n]o
-set $mode_reboot Reboot? [y]es [n]o
-set $mode_poweroff Power off? [y]es [n]o
-
-bindsym $mod+grave mode "$mode_system"
-bindsym $mod+Shift+e mode "$mode_logout"
-
-mode "$mode_system" {
-    bindsym l exec $lock_command, mode default
-    bindsym s exec systemctl suspend, mode default
-    bindsym e mode "$mode_logout"
-    bindsym r mode "$mode_reboot"
-    bindsym p mode "$mode_poweroff"
-
-    bindsym Escape mode default
-    bindsym Return mode default
-}
-
-mode "$mode_logout" {
-    bindsym y exit
-    bindsym Return exit
-    bindsym n mode default
-    bindsym Escape mode default
-}
-
-mode "$mode_reboot" {
-    bindsym y exec systemctl reboot, mode default
-    bindsym Return exec systemctl reboot, mode default
-    bindsym n mode default
-    bindsym Escape mode default
-}
-
-mode "$mode_poweroff" {
-    bindsym y exec systemctl poweroff, mode default
-    bindsym Return exec systemctl poweroff, mode default
-    bindsym n mode default
-    bindsym Escape mode default
-}
+# Power menu
+set $power_menu "${XDG_CONFIG_HOME:-$HOME/.config}/sway/power-menu.sh"
+bindsym $mod+grave exec $power_menu menu '$lock_command'
+bindsym $mod+Shift+e exec $power_menu logout
 
 ### Session startup
 

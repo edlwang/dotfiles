@@ -64,6 +64,7 @@ auto-reloads its config on save.
 │   ├── shell-integration.sh            OSC 7 cwd reporting, vendored from upstream
 │   └── tmux-testing.md                 Manual test checklist for the command layer
 ├── sway/config         Linux Sway config → ~/.config/sway/config (or $XDG_CONFIG_HOME/sway/config)
+├── sway/power-menu.sh  Fuzzel system menu → ~/.config/sway/power-menu.sh (or $XDG_CONFIG_HOME/sway/power-menu.sh)
 ├── swaylock/config     Linux swaylock config → ~/.config/swaylock/config (or $XDG_CONFIG_HOME/swaylock/config)
 ├── fuzzel/fuzzel.ini   Linux Fuzzel config → ~/.config/fuzzel/fuzzel.ini (or $XDG_CONFIG_HOME/fuzzel/fuzzel.ini)
 ├── waybar/             Linux Waybar config, stylesheet, and helpers → ~/.config/waybar/ (or $XDG_CONFIG_HOME/waybar/)
@@ -375,9 +376,10 @@ layer.
 
 ### Sway (`sway/`)
 
-On Linux, `init.sh` symlinks `sway/config`, `swaylock/config`, and
-`fuzzel/fuzzel.ini` under `${XDG_CONFIG_HOME:-$HOME/.config}`. Setup backs up
-an existing swaylock config as `swaylock/config` inside the backup directory.
+On Linux, `init.sh` symlinks `sway/config`, `sway/power-menu.sh`, `swaylock/config`,
+and `fuzzel/fuzzel.ini` under `${XDG_CONFIG_HOME:-$HOME/.config}`. Setup backs up
+replaced swaylock configs and power-menu scripts as `swaylock/config` and
+`sway/power-menu.sh` inside the backup directory.
 If `local.conf` is missing from the Sway config directory, setup copies
 `sway/local.conf.example` there. Replace the placeholders in your copy before
 loading the Sway config. Re-running setup preserves your local file. macOS and
@@ -396,9 +398,10 @@ forced night, and automatic mode. A click requests a refresh after 100 ms
 to give `wlsunset` time to log the new mode. Waybar also checks every two
 seconds and shows when the night light is unavailable.
 
-`Mod4+grave` opens Sway's system menu, and `Mod4+Shift+e` goes straight to
-the logout confirmation. Logout, reboot, and power off require `y` or Enter
-to confirm. Press `n` or Escape to cancel.
+`Mod4+grave` opens the Fuzzel system menu with Lock, Suspend, Logout, Reboot,
+and Power off. `Mod4+Shift+e` opens the logout confirmation directly. For logout,
+reboot, or power off, select **Yes** and press Enter to proceed. **No** is
+selected by default, and Escape cancels either menu.
 
 Install `grimshot` to use screenshot mode. Press `Mod4+p`, then `r` for a
 region, `w` for the focused window, `m` for the focused monitor, or `a` for
@@ -423,8 +426,8 @@ or `swaync-client --reload-css`.
 
 `doctor.sh` checks the Sway, swaylock, Fuzzel, Waybar, swaync, and nmtui symlinks
 and the optional `wlsunset` command on Linux. `check.sh` validates the
-night-light helper's shell syntax and checks the Sway config with a headless
-backend when Sway is installed.
+power-menu and night-light helpers' shell syntax and checks the Sway config
+with a headless backend when Sway is installed.
 Install Sway, swaylock, Fuzzel, and Waybar separately. The Waybar GPU module
 uses Python 3 and reads AMD GPU metrics from `/sys/class/drm/card1/device`.
 Apply Sway config edits from an active session with `Mod4+Shift+c` (the
