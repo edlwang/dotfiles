@@ -13,6 +13,7 @@ for_each_linux_desktop_link() {
 sway/config|sway/config|
 sway/keybindings.sh|sway/keybindings.sh|sway
 sway/power-menu.sh|sway/power-menu.sh|sway
+sway/utilities-menu.sh|sway/utilities-menu.sh|sway
 swaylock/config|swaylock/config|swaylock
 fuzzel/fuzzel.ini|fuzzel/fuzzel.ini|
 nmtui/palette|nmtui/palette|nmtui

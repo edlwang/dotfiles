@@ -66,6 +66,7 @@ auto-reloads its config on save.
 ├── sway/config         Linux Sway config → ~/.config/sway/config (or $XDG_CONFIG_HOME/sway/config)
 ├── sway/keybindings.sh Fuzzel keybinding finder → ~/.config/sway/keybindings.sh (or $XDG_CONFIG_HOME/sway/keybindings.sh)
 ├── sway/power-menu.sh  Fuzzel system menu → ~/.config/sway/power-menu.sh (or $XDG_CONFIG_HOME/sway/power-menu.sh)
+├── sway/utilities-menu.sh  Fuzzel utilities menu → ~/.config/sway/utilities-menu.sh (or $XDG_CONFIG_HOME/sway/utilities-menu.sh)
 ├── swaylock/config     Linux swaylock config → ~/.config/swaylock/config (or $XDG_CONFIG_HOME/swaylock/config)
 ├── fuzzel/fuzzel.ini   Linux Fuzzel config → ~/.config/fuzzel/fuzzel.ini (or $XDG_CONFIG_HOME/fuzzel/fuzzel.ini)
 ├── waybar/             Linux Waybar config, stylesheet, and helpers → ~/.config/waybar/ (or $XDG_CONFIG_HOME/waybar/)
@@ -377,8 +378,9 @@ layer.
 
 ### Sway (`sway/`)
 
-On Linux, `init.sh` symlinks `sway/config`, `sway/keybindings.sh`, `sway/power-menu.sh`,
-`swaylock/config`, and `fuzzel/fuzzel.ini` under `${XDG_CONFIG_HOME:-$HOME/.config}`.
+On Linux, `init.sh` symlinks `sway/config` and the `keybindings.sh`, `power-menu.sh`,
+and `utilities-menu.sh` helpers in the Sway directory. It also links `swaylock/config`
+and `fuzzel/fuzzel.ini`. All these paths are under `${XDG_CONFIG_HOME:-$HOME/.config}`.
 Setup backs up replaced Sway helper scripts under `sway/` and the swaylock config
 under `swaylock/` inside the backup directory.
 If `local.conf` is missing from the Sway config directory, setup copies
@@ -404,9 +406,9 @@ and Power off. `Mod4+Shift+e` opens the logout confirmation directly. For logout
 reboot, or power off, select **Yes** and press Enter to proceed. **No** is
 selected by default, and Escape cancels either menu.
 
-`Mod4+F12` opens the Fuzzel keybinding finder. Type a key combination or command
-to search the shortcuts defined in `sway/config`. Enter or Escape closes the
-finder without running a shortcut.
+`Mod4+F12` opens the Fuzzel utilities menu. Choose **Keybinding finder** to
+search the shortcuts defined in `sway/config` by key combination or command.
+Enter or Escape closes the finder without running a shortcut.
 
 Install `grimshot` to use screenshot mode. Press `Mod4+p`, then `r` for a
 region, `w` for the focused window, `m` for the focused monitor, or `a` for
@@ -431,8 +433,8 @@ or `swaync-client --reload-css`.
 
 `doctor.sh` checks the Sway, swaylock, Fuzzel, Waybar, swaync, and nmtui symlinks
 and the optional `wlsunset` command on Linux. `check.sh` validates the
-keybinding, power-menu, and night-light helpers' shell syntax and checks the
-Sway config with a headless backend when Sway is installed.
+Sway helpers' and night-light helper's shell syntax and checks the Sway config
+with a headless backend when Sway is installed.
 Install Sway, swaylock, Fuzzel, and Waybar separately. The Waybar GPU module
 uses Python 3 and reads AMD GPU metrics from `/sys/class/drm/card1/device`.
 Apply Sway config edits from an active session with `Mod4+Shift+c` (the
