@@ -1,6 +1,7 @@
 # dotfiles
 
-Personal Linux dotfiles for Bash, Neovim, WezTerm, and Sway with Waybar.
+Personal Linux dotfiles for desktops and headless machines, with Bash, Neovim,
+SSH, coding-agent configuration, and a Sway desktop with Waybar and WezTerm.
 `init.sh` symlinks tracked files into `$HOME`, so **editing a file here immediately
 changes the live config** (the symlinks point back into this repo). There is no build step —
 the "product" is the configuration itself — but `check.sh` provides repeatable
@@ -9,6 +10,7 @@ repository smoke checks. The Neovim config is the bulk of the repository.
 ## Contents
 
 - [Quickstart](#quickstart)
+- [Remote Linux and HPC](#remote-linux-and-hpc)
 - [Repository layout](#repository-layout)
 - [Common tasks](#common-tasks)
 - [Dependencies](#dependencies)
@@ -19,24 +21,35 @@ repository smoke checks. The Neovim config is the bulk of the repository.
 
 ```bash
 git clone https://github.com/edlwang/dotfiles.git "$HOME/dotfiles/"
-bash "$HOME/dotfiles/init.sh"
-"$HOME/dotfiles/doctor.sh"
+cd "$HOME/dotfiles"
+./init.sh
+./doctor.sh
 ```
 
-Run setup as your regular user from a local login. `init.sh` backs up
-replaced files to `~/dotfiles_backup_<timestamp>/`, symlinks the configs,
-enables and starts the packaged OpenSSH agent socket, and creates a
-`~/py313` uv venv if `uv` is available. Re-running setup is safe. Review
-any backed-up login files for machine-specific settings you still need.
-On your next login, follow the [fresh-login checks](#fresh-login-checks).
-Install tools separately as described in [Dependencies](#dependencies).
+Run setup as your regular user. Select the mode explicitly.
 
-`dotfile_links.sh` lists the sources, destinations, and backup subdirectories
-used by both `init.sh` and `doctor.sh`. Add a list entry when a config needs a
-new top-level symlink. Files inside an already-linked directory are available
-through that directory link.
+| Command | Provisioning |
+| --- | --- |
+| `./init.sh` | Shared configuration plus the Linux desktop, including Sway and its local template, swaylock, Waybar, Fuzzel, SwayNotificationCenter, Fcitx5, WezTerm, the nmtui palette used by Waybar, and the systemd user agent environment. Tries to enable and start `ssh-agent.socket`. |
+| `./init.sh --headless` | Shared configuration for a remote server or HPC cluster. Existing desktop files and user services are left alone. |
+| `./init.sh --help` | Show usage. |
 
-Within the timestamped backup directory, setup saves replaced Claude
+Both modes link Bash and POSIX login configuration, Git, Neovim, the OpenSSH
+client config, and the Codex, Claude, Antigravity and jai configurations.
+They also attempt to create `~/py313` and generate Bash completions when the
+relevant tools are available. Setup works from an SSH session in either mode.
+A regular desktop login lets setup reach the systemd user manager. After the
+next desktop login, follow the [fresh-login checks](#fresh-login-checks).
+
+`dotfile_links.sh` lists the sources, destinations, backup subdirectories and
+install groups used by both `init.sh` and `doctor.sh`. Add a list entry when a
+config needs a new top-level symlink. Files inside an already-linked directory
+are available through that directory link.
+
+Setup backs up existing entries it replaces, including dangling symlinks, under
+`~/dotfiles_backup_<timestamp>_<suffix>/`. It reuses existing correct links and
+leaves machine-local overrides in place. Review backed-up files for settings you
+still need. Within the backup directory, setup saves replaced Claude
 `settings.json` and Codex `AGENTS.md` files under `claude/` and `codex/`
 respectively. Replaced Antigravity `settings.json` and `AGENTS.md` files go
 under `gemini/antigravity-cli/`.
@@ -45,11 +58,81 @@ Apply interactive Bash edits with `source ~/.bashrc` (alias `sbrc`).
 Login environment edits take effect at the next login. Neovim changes take
 effect on next launch. WezTerm auto-reloads its config on save.
 
+## Remote Linux and HPC
+
+Place the checkout at a stable path in your own home, then run:
+
+```bash
+cd "$HOME/dotfiles"
+./init.sh --headless
+./doctor.sh --headless
+```
+
+The installer needs Bash and standard Linux file utilities. Use the site's
+available Git, OpenSSH and Neovim (0.11 or newer). Starship, uv, fzf, Cargo,
+Pixi, completion tooling and the coding-agent executables are optional for
+setup. The installer runs without root, a user systemd manager or Fedora
+packages. Use site-supported software and environment modules where available.
+
+On a headless machine, setup warns and leaves the shell startup chain in place
+if it finds an unmanaged `~/.profile`, `~/.bash_profile`, `~/.bashrc`,
+`~/.bash_aliases`, `~/.shellenv`, or a `~/.bash_login` that a new
+`~/.bash_profile` would supersede. Git, SSH, Neovim and coding-agent links
+still install. Keep an existing login open while you review the reported files.
+Integrate the desired shell settings into your current startup files, keeping
+site module initialization and non-interactive hooks in the files that already
+run them. If you decide to adopt the managed shell files, first save the originals
+and retain the site initialization in the appropriate login or Bash startup
+entry point. Use `~/.bashrc.local` for interactive settings. The headless doctor
+reports this situation as a manual review item.
+
+When uv is on PATH, setup runs `uv venv "$HOME/py313" --seed --python 3.13`
+if the activation script is missing. This may download Python and seed
+packages and use both home directory quota and uv cache space. On a
+network-restricted login node, run `UV_OFFLINE=1 ./init.sh --headless`.
+An offline attempt uses available local Python and cached data, and warns
+if it cannot create the environment. Without uv, setup skips the venv.
+Bash completions are generated by already-installed tools. Check local
+policy and quota before allowing downloads. The first full Neovim launch can
+fetch plugins and tools and compile extensions. Use `nvim --clean` when you
+only need to verify the binary or must avoid bootstrapping. See the
+[uv CLI reference](https://docs.astral.sh/uv/reference/cli/) and
+[Neovim dependencies](#handled-inside-neovim).
+
+### Skipjack manual verification
+
+Confirm the site's current access, login-node and storage guidance through
+your JHU support channels. Run these checks in a second session so you can
+recover from a startup problem.
+
+1. Compare the reported shell files and any generated backups with your
+   existing setup. Confirm the startup files and private `*.local` files you
+   want to keep are still in place.
+2. Start a fresh login shell and check that Bash starts normally and any
+   expected site initialization still runs.
+3. Compare `printf '%s\n' "$PATH"` before and after setup. Check `type module`
+   and `module list` if the site provides modules. Confirm that module-managed
+   tools can still be located through PATH.
+4. Run `git --version`, `git config --global --list --show-origin` and
+   `nvim --version`. Run `nvim --clean` before allowing a full plugin bootstrap.
+5. Check `command -v python3 uv` and their versions as applicable. If you chose
+   to create the venv, source `~/py313/bin/activate` and check `python --version`.
+6. Run `ssh -G YOUR_ALIAS` to inspect the effective SSH client options locally.
+   Check `SSH_AUTH_SOCK` if you already use an agent. See
+   [SSH client config](#ssh-client-config-ssh) for shared-home sockets.
+7. From your workstation, use your normal access route and run
+   `ssh YOUR_SKIPJACK_ALIAS 'printf "%s\n" non-interactive-ok'`. The command
+   output should contain only that marker. Verify your usual SCP or rsync
+   workflow if you use it.
+8. In an existing authorized Slurm allocation or normal job workflow, check
+   that `SLURM_JOB_ID`, PATH and any loaded modules are still available in the
+   shell your job actually uses.
+
 ## Repository layout
 
 ```text
 .
-├── init.sh             Idempotent setup: symlinks dotfiles (config-only)
+├── init.sh             Desktop and headless setup
 ├── doctor.sh           Read-only dependency, version, and symlink diagnostics
 ├── check.sh            Read-only repository configuration smoke checks
 ├── dotfile_links.sh    Managed symlinks for setup and doctor
@@ -117,7 +200,7 @@ Quick map of "I want to change X" → where to do it. See
 | Goal | Where |
 | --- | --- |
 | Apply shell edits | `source ~/.bashrc` (alias `sbrc`) |
-| Diagnose the environment | `./doctor.sh` (read-only; checks dependencies and exact symlink targets) |
+| Diagnose the installation | `./doctor.sh` for desktop, `./doctor.sh --headless` for shared configuration |
 | Check repository configuration | `./check.sh` (read-only; syntax, prompt parity, whitelists, and isolated app loading) |
 | Add a shell alias | edit `bash_aliases`, then `sbrc` |
 | Add a per-machine shell setting | edit `~/.bashrc.local`, then `sbrc` |
@@ -133,9 +216,11 @@ Quick map of "I want to change X" → where to do it. See
 
 `doctor.sh` diagnoses the installed environment: commands, versions, optional
 features, and symlinks. `check.sh` instead validates the repository files being
-edited. Its application checks use temporary home and XDG directories; the
-Neovim check loads the core editor modules under `--clean` so lazy.nvim cannot
-bootstrap or update plugins. The checks do not update plugins or tracked files.
+edited. Provisioning checks run both modes with temporary homes and mocked
+systemd and uv commands. Application checks use temporary home and XDG
+directories. The Neovim check loads the core editor modules under `--clean`
+so lazy.nvim cannot bootstrap or update plugins. The checks do not update
+plugins or tracked files.
 An unavailable optional parser or application is reported as `SKIP`, never as a
 pass; failures still make the command exit nonzero.
 
@@ -150,7 +235,7 @@ as the known set, not a guarantee.
 
 ### Install yourself
 
-Install tools before running `init.sh`. For the OpenSSH agent, use the
+For desktop setup, install tools before running `init.sh`. For the OpenSSH agent, use the
 `openssh-clients` package supplied by Aurora or Fedora Asahi Remix. Run
 `./doctor.sh` afterward (and whenever the environment seems incomplete) to check
 required commands, the Neovim 0.11 minimum, the Linux clipboard provider,
@@ -433,8 +518,9 @@ configured reload binding).
   readable `~/.local/bin/env` and `~/.cargo/env` scripts, then puts existing
   `~/.local/bin` and `~/.pixi/bin` directories first in that order. The shared
   `~/.shellenv` helper removes prior occurrences of those entries. The profile
-  sets a default `SSH_AUTH_SOCK` when the login supplies `XDG_RUNTIME_DIR`
-  and the shell has no agent socket in its environment.
+  uses the packaged `$XDG_RUNTIME_DIR/ssh-agent.socket` when that socket exists
+  and no agent is already configured. It preserves SSH-forwarded sockets and
+  explicit agent paths. Shell startup does not start an agent.
 - **`~/.bash_profile`** runs after `/etc/profile` in a Bash login shell. It
   sources `~/.profile` first and then `~/.bashrc`. Bash gives this file priority
   over `~/.bash_login` and `~/.profile`. Setup leaves any logout file in place.
@@ -507,22 +593,45 @@ Select Plasma from the greeter when you need the fallback desktop.
 ### SSH client config (`ssh/`)
 
 `init.sh` symlinks `ssh/config` to `~/.ssh/config` and backs up an existing
-config under `~/dotfiles_backup_<timestamp>/ssh/`. It sets `~/.ssh` to mode
+config under `~/dotfiles_backup_<timestamp>_<suffix>/ssh/`. It sets `~/.ssh` to mode
 `0700` and removes group and other write access from the shared config. Its
 control sockets live directly in `~/.ssh` under `control-%C`. Only the shared
 client config is tracked under `ssh/`.
 
-Keep host aliases and private SSH options in `~/.ssh/config.local`. OpenSSH
-reads that optional include before the shared `Host *` defaults. The defaults
-cache a key for one hour after first use and keep a multiplexed connection
+Keep host aliases and private SSH options in `~/.ssh/config.local`. If setup
+backed up your previous SSH config, review it for machine-specific settings
+to carry over. OpenSSH reads the optional include before the shared `Host *`
+defaults, which cache a key for one hour after first use and keep a multiplexed connection
 open for ten minutes after its last session closes. Agent forwarding is off
-by default.
+by default. Keep private keys, known hosts and sockets in your private SSH
+directory.
 
-The distribution provides `ssh-agent.socket` and `ssh-agent.service` in
-`openssh-clients`. The socket listens at `$XDG_RUNTIME_DIR/ssh-agent.socket`
-and starts the agent on demand. If setup could not enable it, run
+On a shared home filesystem, `%C` includes the local hostname in its hash,
+which separates clients on distinctly named login nodes. The filesystem still
+has to support Unix sockets, identical local hostnames can produce the same
+name, and a deep home path can exceed the socket path limit. The home can also
+retain stale sockets after a client exits abnormally. If multiplexing is
+unsuitable, add these defaults at the end of `~/.ssh/config.local` on the
+machine where the client runs. Review any earlier host-specific settings,
+since OpenSSH uses the first value it finds. For a single command, use
+`ssh -S none HOST`. A `Host` match identifies the destination.
+See the [OpenSSH client manual](https://man.openbsd.org/ssh_config).
+
+```sshconfig
+Host *
+    ControlMaster no
+    ControlPath none
+    ControlPersist no
+```
+
+On the desktop, the distribution provides `ssh-agent.socket` and
+`ssh-agent.service` in `openssh-clients`. The socket listens at
+`$XDG_RUNTIME_DIR/ssh-agent.socket` and starts the agent on demand. If setup
+could not enable it, run
 `systemctl --user enable --now ssh-agent.socket` from a regular local login.
 Aurora and Fedora Asahi Remix 45 ship the socket with the same path.
+Headless setup leaves agent management to the existing session. A forwarded or
+locally configured agent remains available when supplied by that session.
 
 ### Fresh-login checks
 

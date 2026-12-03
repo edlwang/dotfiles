@@ -3,6 +3,20 @@
 # Read-only environment diagnostics for this dotfiles repository.
 set -u
 
+usage() {
+    printf '%s\n' 'Usage: ./doctor.sh [--headless | --help]' \
+        '  (default)   Check shared and Linux desktop configuration.' \
+        '  --headless  Check shared configuration for remote Linux machines.' \
+        '  --help      Show this help.'
+}
+
+case "$#:$*" in
+    0:) mode=desktop; setup_args= ;;
+    1:--headless) mode=headless; setup_args=' --headless' ;;
+    1:--help) usage; exit 0 ;;
+    *) echo "doctor.sh: invalid arguments: $*" >&2; usage >&2; exit 2 ;;
+esac
+
 if [[ $OSTYPE != linux* ]]; then
     echo "doctor.sh: these dotfiles require Linux." >&2
     exit 1
@@ -67,22 +81,28 @@ fi
 
 require_command "Bash" "Install Bash from your distribution." bash
 require_command "Git" "Install Git; it bootstraps and updates Neovim plugins." git
-require_command "WezTerm" "Install WezTerm as described in README.md." wezterm
-require_command "Starship" "Install Starship from starship.rs." starship
-require_command "uv" "Install uv from astral.sh/uv, then re-run init.sh." uv
-require_command "Node.js" "Install Node.js and ensure node or nodejs is on PATH." node nodejs
-require_command "npm" "Install npm; Mason and markdown-preview require it." npm
-require_command "ripgrep" "Install ripgrep (the executable is rg)." rg
-require_command "fd" "Install fd; Debian/Ubuntu may provide it as fdfind." fd fdfind
-require_command "tree-sitter CLI" "Install the tree-sitter CLI." tree-sitter
-require_command "make" "Install make and your distribution's build tools." make
-require_command "C compiler" "Install GCC or Clang." cc gcc clang
-
-if clipboard="$(first_cmd wl-copy xclip xsel)"; then
-    pass "Linux clipboard provider: $clipboard"
+if [[ "$mode" == desktop ]]; then
+    check_tool=require_command
+    require_command "WezTerm" "Install WezTerm as described in README.md." wezterm
+    if clipboard="$(first_cmd wl-copy xclip xsel)"; then
+        pass "Linux clipboard provider: $clipboard"
+    else
+        fail "A Linux clipboard provider is required. Install wl-clipboard (Wayland) or xclip/xsel (X11)."
+    fi
 else
-    fail "A Linux clipboard provider is required. Install wl-clipboard (Wayland) or xclip/xsel (X11)."
+    check_tool=optional_command
+    if have_cmd ssh; then pass "OpenSSH client available"
+    else fail "The OpenSSH client is required to use the shared SSH config."; fi
 fi
+"$check_tool" "Starship" "Install Starship from starship.rs." starship
+"$check_tool" "uv" "Install uv from astral.sh/uv, then re-run setup." uv
+"$check_tool" "Node.js" "Install Node.js and ensure node or nodejs is on PATH." node nodejs
+"$check_tool" "npm" "Install npm for Mason and markdown-preview." npm
+"$check_tool" "ripgrep" "Install ripgrep (the executable is rg)." rg
+"$check_tool" "fd" "Install fd; Debian/Ubuntu may provide it as fdfind." fd fdfind
+"$check_tool" "tree-sitter CLI" "Install the tree-sitter CLI." tree-sitter
+"$check_tool" "make" "Install make and your distribution's build tools." make
+"$check_tool" "C compiler" "Install GCC or Clang." cc gcc clang
 
 if [ -r /usr/share/bash-completion/bash_completion ] || [ -r /etc/bash_completion ] || \
    [ -r "${HOMEBREW_PREFIX:-/nonexistent}/etc/profile.d/bash_completion.sh" ]; then
@@ -91,7 +111,9 @@ else
     warn "bash-completion is optional; install it for generated command completions"
 fi
 optional_command "TeX" "install a TeX distribution for VimTeX/texlab" latex pdflatex xelatex lualatex
-optional_command "PDF viewer" "install a viewer for VimTeX PDF preview" zathura okular evince
+if [[ "$mode" == desktop ]]; then
+    optional_command "PDF viewer" "install a viewer for VimTeX PDF preview" zathura okular evince
+fi
 optional_command "jai" "install it to use the configured agent sandbox" jai
 optional_command "Rust toolchain" "install rustup/cargo to work on Rust projects" rustup cargo rustc
 if ! have_cmd fzf; then
@@ -102,13 +124,15 @@ else
     warn "fzf is optional; fzf's Ctrl-R/Ctrl-T bindings are unavailable. Upgrade fzf to a build that supports fzf --bash."
 fi
 unset fzf_bash_snippet
-optional_command "Waybar" "install it to use the configured Sway status bar" waybar
-optional_command "Python 3" "install it for Waybar's custom GPU module" python3
-optional_command "wlsunset" "install it for the night light in Sway and Waybar" wlsunset
-if have_cmd swaync && have_cmd swaync-client; then
-    pass "SwayNotificationCenter (optional): swaync and swaync-client found"
-else
-    warn "SwayNotificationCenter is optional; install swaync and swaync-client for Sway notifications"
+if [[ "$mode" == desktop ]]; then
+    optional_command "Waybar" "install it to use the configured Sway status bar" waybar
+    optional_command "Python 3" "install it for Waybar's custom GPU module" python3
+    optional_command "wlsunset" "install it for the night light in Sway and Waybar" wlsunset
+    if have_cmd swaync && have_cmd swaync-client; then
+        pass "SwayNotificationCenter (optional): swaync and swaync-client found"
+    else
+        warn "SwayNotificationCenter is optional; install swaync and swaync-client for Sway notifications"
+    fi
 fi
 
 # Mason installs Stylua into Neovim's data dir, which is usually not on PATH, so
@@ -140,7 +164,7 @@ check_link() {
     expected="$(normalized_path "$source")"
     if [ ! -L "$destination" ]; then
         if [ -e "$destination" ]; then fail "$destination is not a symlink. Back it up, then re-run init.sh."
-        else fail "$destination is missing. Run: bash \"$DOTFILES_PATH/init.sh\""; fi
+        else fail "$destination is missing. Run: bash \"$DOTFILES_PATH/init.sh\"$setup_args"; fi
         return
     fi
     actual="$(normalized_path "$(readlink "$destination")" "$(dirname "$destination")")"
@@ -152,7 +176,14 @@ check_link() {
 }
 
 if . "$DOTFILES_PATH/dotfile_links.sh"; then
-    for_each_dotfile_link check_link
+    shell_conflicts=
+    if [[ "$mode" == headless ]]; then
+        shell_conflicts="$(unmanaged_shell_files)"
+        if [[ -n "$shell_conflicts" ]]; then
+            warn "Existing shell startup files need manual review (see README.md):"$'\n'"$shell_conflicts"
+        fi
+    fi
+    for_each_dotfile_link check_link "$mode" "$shell_conflicts"
 else
     fail "Could not load $DOTFILES_PATH/dotfile_links.sh."
 fi
@@ -171,6 +202,6 @@ done
 
 printf '\nSummary: %d PASS, %d WARN, %d FAIL\n' "$passes" "$warnings" "$failures"
 if [ "$failures" -gt 0 ]; then
-    printf 'Run bash "%s/init.sh" to repair required links; see README.md for dependency installation.\n' "$DOTFILES_PATH"
+    printf 'Run bash "%s/init.sh"%s to repair required links; see README.md for dependency installation.\n' "$DOTFILES_PATH" "$setup_args"
     exit 1
 fi

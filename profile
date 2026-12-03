@@ -12,7 +12,9 @@ if [ -r "$HOME/.shellenv" ]; then
     path_prepend "$HOME/.local/bin"
 fi
 
-# Keep a forwarded agent or a socket supplied by the session.
-if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+# Keep a forwarded or explicitly configured agent. Use the packaged desktop
+# agent only when its systemd socket is present.
+if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] &&
+   [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 fi

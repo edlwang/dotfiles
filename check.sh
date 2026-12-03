@@ -226,6 +226,49 @@ check_sway() {
 	fi
 }
 
+check_provisioning() {
+	if ! ensure_tmp_dir; then
+		fail "Provisioning (temporary isolation directory unavailable)"
+		return
+	fi
+	run_quiet "Isolated desktop and headless provisioning" bash tests/provisioning.sh "$tmp_dir"
+	if command -v python3 >/dev/null 2>&1; then
+		run_quiet "Login SSH agent selection" python3 tests/ssh-agent.py "$tmp_dir" "$ROOT"
+	else
+		skip "Login SSH agent selection (Python 3 unavailable)"
+	fi
+	if command -v ssh >/dev/null 2>&1; then
+		run_quiet "Shared SSH client configuration" check_ssh_config
+	else
+		skip "Shared SSH client configuration (OpenSSH unavailable)"
+	fi
+}
+
+check_ssh_config() (
+	set -e
+	local_config="$tmp_dir/ssh-local"
+	config="$tmp_dir/ssh-config"
+	# OpenSSH expands ~ using the account database, even with HOME overridden.
+	# Redirect the Include to a fixture so no personal SSH config is read.
+	printf '%s\n' 'Host private-alias' '    HostName example.invalid' '    User fixture' > "$local_config"
+	sed "s|^Include .*|Include \"$local_config\"|" ssh/config > "$config"
+	settings=$(ssh -T -o CanonicalizeHostname=no -G -F "$config" private-alias)
+	grep -qx 'hostname example.invalid' <<< "$settings"
+	grep -qx 'user fixture' <<< "$settings"
+	grep -qx 'addkeystoagent 3600' <<< "$settings"
+	grep -qx 'controlmaster auto' <<< "$settings"
+	grep -qx 'controlpersist 600' <<< "$settings"
+	grep -q 'controlpath .*/control-' <<< "$settings"
+	grep -qx 'forwardagent no' <<< "$settings"
+	grep -qx 'serveraliveinterval 60' <<< "$settings"
+	grep -qx 'serveralivecountmax 3' <<< "$settings"
+	printf '%s\n' 'Host *' '    ControlMaster no' '    ControlPath none' '    ControlPersist no' >> "$local_config"
+	settings=$(ssh -T -o CanonicalizeHostname=no -G -F "$config" private-alias)
+	grep -qx 'controlmaster false' <<< "$settings"
+	grep -qx 'controlpersist no' <<< "$settings"
+	! grep -q '^controlpath ' <<< "$settings"
+)
+
 check_nvim_load() {
 	if ! command -v nvim >/dev/null 2>&1; then
 		skip "Neovim config load (Neovim unavailable)"
@@ -269,6 +312,7 @@ else
 	check_toml
 	check_waybar
 	check_sway
+	check_provisioning
 	run_quiet "Git whitespace errors" git diff --check
 	check_prompt_parity
 	check_whitelists

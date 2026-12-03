@@ -1,6 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
+usage() {
+    printf '%s\n' 'Usage: ./init.sh [--headless | --help]' \
+        '  (default)   Install shared and Linux desktop configuration.' \
+        '  --headless  Install shared configuration for remote Linux machines.' \
+        '  --help      Show this help.'
+}
+
+case "$#:$*" in
+    0:) mode=desktop ;;
+    1:--headless) mode=headless ;;
+    1:--help) usage; exit 0 ;;
+    *) echo "init.sh: invalid arguments: $*" >&2; usage >&2; exit 2 ;;
+esac
+
 if [[ $OSTYPE != linux* ]]; then
     echo "init.sh: these dotfiles require Linux." >&2
     exit 1
@@ -12,14 +26,14 @@ DOTFILES_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DOTFILES_PATH/dotfile_links.sh"
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
-BACKUP_DIR="$HOME/dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
+BACKUP_DIR=
 
 # Back up any existing file, then symlink ours in its place.
 setup_symlink() {
     local src_file="$1"
     local dest_file="$2"
     local backup_subdir="$3"
-    local backup_dir="$BACKUP_DIR${backup_subdir:+/$backup_subdir}"
+    local backup_dir
 
     if [ ! -e "$src_file" ]; then
         echo "Error: $src_file does not exist"
@@ -32,14 +46,18 @@ setup_symlink() {
             return 0
         fi
 
+        if [ -z "$BACKUP_DIR" ]; then
+            BACKUP_DIR="$(mktemp -d "$HOME/dotfiles_backup_$(date +%Y%m%d_%H%M%S)_XXXXXX")"
+        fi
+        backup_dir="$BACKUP_DIR${backup_subdir:+/$backup_subdir}"
         echo "Backing up existing $dest_file to $backup_dir"
         mkdir -p "$backup_dir"
-        mv "$dest_file" "$backup_dir/"
+        mv -T -- "$dest_file" "$backup_dir/${dest_file##*/}"
     fi
 
     mkdir -p "$(dirname "$dest_file")"
     echo "Creating symlink $dest_file -> $src_file"
-    ln -s "$src_file" "$dest_file"
+    ln -sT -- "$src_file" "$dest_file"
 }
 
 # Warn to stderr with a uniform prefix.
@@ -50,7 +68,7 @@ warn() {
 # Surface common user-level tool dirs so the opportunistic steps below find a tool
 # you installed there but that isn't on this non-interactive shell's PATH (the
 # uv/starship installers use ~/.local/bin; rustup/cargo use ~/.cargo/bin).
-# path_prepend no-ops on missing dirs. init.sh installs nothing -- it's config-only.
+# path_prepend no-ops on missing dirs. The tools themselves are user-installed.
 ensure_tools_on_path() {
     path_prepend "$HOME/.local/bin"
     path_prepend "${XDG_BIN_HOME:-$HOME/.local/bin}"
@@ -69,19 +87,18 @@ setup_pyenv() {
     # uv is user-installed (config-only). If it's missing, skip the venv rather
     # than abort under set -e (symlinks are already done), like setup_completions.
     if ! have_cmd uv; then
-        echo "uv not found; skipping venv." \
-             "Install uv (or re-run init.sh in a new shell) to create it."
+        echo "uv not found; skipping venv. Re-run setup with uv available to create it."
         return
     fi
 
     echo "Setting up pyenv"
-    # Best-effort: `uv venv` fetches a CPython build, so a network failure warns
-    # rather than aborts (setup_completions still runs after).
+    # uv may download Python and seed packages. Honor its environment settings
+    # (including UV_OFFLINE) and continue to completions if it fails.
     if uv venv "$HOME/py313" --seed --python 3.13; then
         echo "Pyenv setup"
         echo "run pyenv to activate"
     else
-        warn "'uv venv' failed; skipping. Re-run init.sh to retry."
+        warn "'uv venv' failed; skipping. Re-run setup to retry."
     fi
 }
 
@@ -94,15 +111,17 @@ setup_completions() {
     mkdir -p "$dir"
 
     # gen_completion <cmd> <generator...>: file named after the looked-up command
-    # (the generator can differ -- cargo's comes from rustup). Write .tmp then mv
+    # (the generator can differ -- cargo's comes from rustup). Write then rename
     # so a failed generation leaves no empty file shadowing the real completion.
     gen_completion() {
         local cmd="$1"; shift
-        have_cmd "$cmd" || return 0
-        if "$@" > "$dir/$cmd.tmp" 2>/dev/null; then
-            mv "$dir/$cmd.tmp" "$dir/$cmd"
+        local temp
+        have_cmd "$cmd" && have_cmd "$1" || return 0
+        temp="$(mktemp "$dir/$cmd.XXXXXX")"
+        if "$@" > "$temp" 2>/dev/null; then
+            mv -fT -- "$temp" "$dir/$cmd"
         else
-            rm -f "$dir/$cmd.tmp"
+            rm -f -- "$temp"
             warn "could not generate $cmd completion"
         fi
     }
@@ -130,19 +149,31 @@ enable_ssh_agent_socket() {
         warn "The distribution ssh-agent.socket is missing; check openssh-clients."
     elif (( EUID == 0 )); then
         warn "Run systemctl --user enable --now ssh-agent.socket as your regular user."
+    elif ! have_cmd systemctl; then
+        warn "systemctl is unavailable; skipping ssh-agent.socket setup."
     elif ! systemctl --user enable --now ssh-agent.socket; then
         warn "Could not enable ssh-agent.socket; retry from your normal user session."
     fi
 }
 
-echo "Setting up dotfiles"
+echo "Setting up dotfiles ($mode)"
+shell_conflicts=
+if [[ "$mode" == headless ]]; then
+    shell_conflicts="$(unmanaged_shell_files)"
+    if [[ -n "$shell_conflicts" ]]; then
+        warn "Keeping the existing shell startup files. Review these paths before integrating the dotfiles (see README.md):"$'\n'"$shell_conflicts"
+    fi
+fi
+
 mkdir -p -m 700 "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 # OpenSSH requires the shared client config to be writable only by its owner.
 find "$DOTFILES_PATH/ssh/config" -maxdepth 0 -perm /022 -exec chmod go-w -- {} +
-for_each_dotfile_link setup_symlink
-seed_sway_local_config
-enable_ssh_agent_socket
+for_each_dotfile_link setup_symlink "$mode" "$shell_conflicts"
+if [[ "$mode" == desktop ]]; then
+    seed_sway_local_config
+    enable_ssh_agent_socket
+fi
 
 ensure_tools_on_path
 setup_pyenv
