@@ -28,28 +28,28 @@ return {
 
 				map("gd", function()
 					require("telescope.builtin").lsp_definitions()
-				end, "[G]oto [D]efinition")
+				end, "[g]oto [d]efinition")
 				map("gr", function()
 					require("telescope.builtin").lsp_references()
-				end, "[G]oto [R]eferences")
+				end, "[g]oto [r]eferences")
 				map("gI", function()
 					require("telescope.builtin").lsp_implementations()
-				end, "[G]oto [I]mplementation")
+				end, "[g]oto [I]mplementation")
 				-- Jump to the *type* of the symbol under the cursor, not its definition.
 				map("gy", function()
 					require("telescope.builtin").lsp_type_definitions()
 				end, "[g]oto t[y]pe definition")
 				map("<leader>fs", function()
 					require("telescope.builtin").lsp_document_symbols()
-				end, "[F]ind document [s]ymbols")
+				end, "[f]ind document [s]ymbols")
 				map("<leader>fS", function()
 					require("telescope.builtin").lsp_dynamic_workspace_symbols()
-				end, "[F]ind workspace [S]ymbols")
-				map("<leader>cr", vim.lsp.buf.rename, "[C]ode [R]ename")
-				map("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction")
+				end, "[f]ind workspace [S]ymbols")
+				map("<leader>cr", vim.lsp.buf.rename, "[c]ode [r]ename")
+				map("<leader>ca", vim.lsp.buf.code_action, "[c]ode [a]ction")
 				map("K", vim.lsp.buf.hover, "Hover documentation ([K])")
 				-- Goto *Declaration*, not definition — in C this jumps to the header.
-				map("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+				map("gD", vim.lsp.buf.declaration, "[g]oto [D]eclaration")
 
 				-- While the cursor rests on a symbol, highlight its other
 				-- references; clear them when it moves or the server detaches.
@@ -82,7 +82,7 @@ return {
 				if client and client.server_capabilities.inlayHintProvider and vim.lsp.inlay_hint then
 					map("<leader>th", function()
 						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
-					end, "[T]oggle Inlay [H]ints")
+					end, "[t]oggle Inlay [h]ints")
 				end
 			end,
 		})

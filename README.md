@@ -265,8 +265,10 @@ Plugins and tools are managed from inside Neovim:
 Nearly all keymaps are centralized in `editor/keybinds.lua`, not scattered across
 plugin files. Two rules the existing code follows:
 
-1. **`[bracketed]` letters in every `desc`** encode the keys pressed (e.g.
-   `"[C]ode [R]ename"` → `<leader>cr`). These surface in which-key.
+1. **`[bracketed]` letters in every `desc`** match the keys pressed, including
+   case. For example, `"[c]ode [r]ename"` maps to `<leader>cr`, while
+   `"[f]ind [G]it files"` maps to `<leader>fG`. These descriptions appear in
+   which-key.
 2. Plugin keymaps in `keybinds.lua` `require()` their plugin **lazily inside the
    callback** so the file can load before plugins and lazy-loading still triggers
    on first press.
