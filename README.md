@@ -34,6 +34,11 @@ used by both `init.sh` and `doctor.sh`. Add a list entry when a config needs a
 new top-level symlink. Files inside an already-linked directory are available
 through that directory link.
 
+Within the timestamped backup directory, setup saves replaced Claude
+`settings.json` and Codex `AGENTS.md` files under `claude/` and `codex/`
+respectively. Replaced Antigravity `settings.json` and `AGENTS.md` files go
+under `gemini/antigravity-cli/`.
+
 Apply later edits with `source ~/.bashrc` (alias `sbrc`) for `bashrc`/
 `bash_aliases` changes. Neovim changes take effect on next launch; WezTerm
 auto-reloads its config on save.
