@@ -125,10 +125,24 @@ seed_sway_local_config() {
     fi
 }
 
+enable_ssh_agent_socket() {
+    if [ ! -f /usr/lib/systemd/user/ssh-agent.socket ]; then
+        warn "The distribution ssh-agent.socket is missing; check openssh-clients."
+    elif (( EUID == 0 )); then
+        warn "Run systemctl --user enable --now ssh-agent.socket as your regular user."
+    elif ! systemctl --user enable --now ssh-agent.socket; then
+        warn "Could not enable ssh-agent.socket; retry from your normal user session."
+    fi
+}
+
 echo "Setting up dotfiles"
 mkdir -p -m 700 "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+# OpenSSH requires the shared client config to be writable only by its owner.
+find "$DOTFILES_PATH/ssh/config" -maxdepth 0 -perm /022 -exec chmod go-w -- {} +
 for_each_dotfile_link setup_symlink
 seed_sway_local_config
+enable_ssh_agent_socket
 
 ensure_tools_on_path
 setup_pyenv
@@ -137,4 +151,4 @@ setup_completions
 # Don't source ~/.bashrc here: this runs in its own non-interactive subshell, so
 # nothing it sets could propagate to the parent shell. Reload it yourself.
 echo
-echo "Done. Open a new shell or run:  source ~/.bashrc"
+echo "Done. Log in again to load the session environment."

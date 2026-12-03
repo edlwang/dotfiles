@@ -27,6 +27,11 @@ gemini/antigravity-cli/*
 !gemini/antigravity-cli/skills/
 !gemini/antigravity-cli/skills/**
 
+# SSH: keep only the shared client config
+.ssh/
+/ssh/*
+!/ssh/config
+
 # Per-machine overrides
 *.local
 

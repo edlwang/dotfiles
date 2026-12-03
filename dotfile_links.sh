@@ -17,6 +17,7 @@ for_each_dotfile_link() {
     done 3<<'LINKS'
 shellenv|~/.shellenv|
 profile|~/.profile|
+environment.d/ssh-agent.conf|environment.d/ssh-agent.conf|environment.d
 bashrc|~/.bashrc|
 bash_profile|~/.bash_profile|
 nvim|nvim|

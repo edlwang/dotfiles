@@ -144,4 +144,6 @@ for _, k in ipairs(tmux_keys) do
 	table.insert(config.keys, k)
 end
 
+config.mux_enable_ssh_agent = false
+
 return config
