@@ -20,14 +20,16 @@ repository smoke checks. The Neovim config is the bulk of the repository.
 ```bash
 git clone https://github.com/edlwang/dotfiles.git "$HOME/dotfiles/"
 bash "$HOME/dotfiles/init.sh"
-source ~/.bashrc   # or open a new shell
 "$HOME/dotfiles/doctor.sh"
 ```
 
-`init.sh` is idempotent — safe to re-run. It backs up any pre-existing real files
-to `~/dotfiles_backup_<timestamp>/`, symlinks the configs into place, and (if `uv`
-is installed) creates a `~/py313` uv venv. It is **config-only**: it installs no
-tools — provision those yourself (see [Install yourself](#install-yourself)).
+Run setup as your regular user from a local login. `init.sh` backs up
+replaced files to `~/dotfiles_backup_<timestamp>/`, symlinks the configs,
+enables and starts the packaged OpenSSH agent socket, and creates a
+`~/py313` uv venv if `uv` is available. Re-running setup is safe. Review
+any backed-up login files for machine-specific settings you still need.
+On your next login, follow the [fresh-login checks](#fresh-login-checks).
+Install tools separately as described in [Dependencies](#dependencies).
 
 `dotfile_links.sh` lists the sources, destinations, and backup subdirectories
 used by both `init.sh` and `doctor.sh`. Add a list entry when a config needs a
@@ -39,9 +41,9 @@ Within the timestamped backup directory, setup saves replaced Claude
 respectively. Replaced Antigravity `settings.json` and `AGENTS.md` files go
 under `gemini/antigravity-cli/`.
 
-Apply later edits with `source ~/.bashrc` (alias `sbrc`) for `bashrc`/
-`bash_aliases` changes. Neovim changes take effect on next launch; WezTerm
-auto-reloads its config on save.
+Apply interactive Bash edits with `source ~/.bashrc` (alias `sbrc`).
+Login environment edits take effect at the next login. Neovim changes take
+effect on next launch. WezTerm auto-reloads its config on save.
 
 ## Repository layout
 
@@ -51,10 +53,12 @@ auto-reloads its config on save.
 ├── doctor.sh           Read-only dependency, version, and symlink diagnostics
 ├── check.sh            Read-only repository configuration smoke checks
 ├── dotfile_links.sh    Managed symlinks for setup and doctor
-├── shellenv            Command lookup and PATH helpers for bashrc, init.sh, and doctor.sh
-├── bashrc              Bash configuration
+├── shellenv            POSIX command lookup and PATH helpers
+├── profile             Login environment → ~/.profile
+├── bash_profile        Bash login entry point → ~/.bash_profile
+├── bashrc              Interactive Bash configuration → ~/.bashrc
 ├── bash_aliases        Aliases and shell functions
-├── bash_profile        Sources ~/.bashrc so login shells match interactive ones
+├── environment.d/ssh-agent.conf  SSH agent socket for systemd user services
 ├── gitconfig           Git config (rewrites GitHub https push URLs to ssh)
 ├── ssh/config          OpenSSH client defaults → ~/.ssh/config
 ├── nvim/               Neovim config — the bulk of the repo
@@ -146,8 +150,8 @@ as the known set, not a guarantee.
 
 ### Install yourself
 
-`init.sh` is **config-only**: it symlinks the configs and, if `uv` is already
-present, creates the `~/py313` venv — but it installs **no** tools. Run
+Install tools before running `init.sh`. For the OpenSSH agent, use the
+`openssh-clients` package supplied by Aurora or Fedora Asahi Remix. Run
 `./doctor.sh` afterward (and whenever the environment seems incomplete) to check
 required commands, the Neovim 0.11 minimum, the Linux clipboard provider,
 and every exact symlink installed by `init.sh`. It makes no changes and exits
@@ -313,6 +317,9 @@ One file: `wezterm/wezterm.lua`, returning a table built with
 `wezterm.config_builder()`; WezTerm auto-reloads it on save. A few things shape
 how it's structured:
 
+- **SSH agent.** `config.mux_enable_ssh_agent = false` lets local panes inherit
+  the session's `SSH_AUTH_SOCK`, so closing WezTerm leaves the agent and its
+  cached keys available.
 - **Two keybinding layers, both feeding `config.keys`.** Terminator-style
   *direct* binds (`Ctrl+Shift+…`, `Alt+hjkl`) are set straight on `config.keys`;
   a **tmux-style command layer** behind a leader prefix (`config.leader` =
@@ -422,25 +429,21 @@ configured reload binding).
 
 ### Shell (`bashrc`, `bash_aliases`)
 
-- **`shellenv`** defines `have_cmd` for command lookup and `path_prepend` for
-  PATH ordering. Bash sources it through `~/.shellenv`. Setup and doctor source
-  the repository copy directly.
-- **`bash_profile` sources `~/.bashrc`** so login and non-login shells load the
-  same interactive configuration.
-- **`~/.bashrc.local`** is sourced last in interactive shells. Put per-machine
-  shell settings there.
-- **`bashrc` sources the system-wide `/etc/bashrc`** where the distro keeps one at
-  that path (Fedora/RHEL family). There it's what runs `/etc/profile.d/*.sh`
-  for non-login *interactive* shells (the Linuxbrew shellenv, terminal cwd
-  tracking, …), which a WezTerm pane would otherwise miss — this is what makes
-  brew-installed tools work on Aurora. It mirrors the stock Fedora `~/.bashrc`;
-  Debian keeps its system file at `/etc/bash.bashrc` (auto-sourced by interactive
-  bash), so the `-f` guard cleanly no-ops there. It runs before the rest of
-  `bashrc`, so starship's prompt and the `HIST*`/`PATH` settings override anything
-  it sets.
-- **Config directories follow XDG.** Setup and doctor use
-  `${XDG_CONFIG_HOME:-$HOME/.config}` for Neovim, WezTerm, and the desktop
-  configs.
+- **`~/.profile`** is POSIX shell code for the login environment. It loads
+  readable `~/.local/bin/env` and `~/.cargo/env` scripts, then puts existing
+  `~/.local/bin` and `~/.pixi/bin` directories first in that order. The shared
+  `~/.shellenv` helper removes prior occurrences of those entries. The profile
+  sets a default `SSH_AUTH_SOCK` when the login supplies `XDG_RUNTIME_DIR`
+  and the shell has no agent socket in its environment.
+- **`~/.bash_profile`** runs after `/etc/profile` in a Bash login shell. It
+  sources `~/.profile` first and then `~/.bashrc`. Bash gives this file priority
+  over `~/.bash_login` and `~/.profile`. Setup leaves any logout file in place.
+- **`~/.bashrc`** sources Fedora's `/etc/bashrc` before checking for an
+  interactive shell. Fedora runs its `/etc/profile.d/` setup there for
+  non-login Bash, including remote commands for which Bash reads
+  `~/.bashrc`. The system file guards its own repeated sourcing. The rest of
+  the file sets the prompt, history, editor preference, aliases, completion
+  and keybindings for interactive Bash. `~/.bashrc.local` runs last.
 - **The prompt comes from starship** (which you install). `bashrc` runs `starship
   init bash` when it's present, else falls back to a simple, portable `PS1`, so the
   shell stays usable without it.
@@ -463,14 +466,6 @@ configured reload binding).
   would bypass the pushd-backed `cd()` wrapper below. If fzf is missing or
   cannot generate the integration, startup stays quiet and Bash keeps its
   usual bindings.
-- **`PATH` additions go through `path_prepend`** (from `shellenv`): it moves an
-  existing dir to the front, dropping any earlier occurrence. `bashrc` loads
-  the tool environments (`~/.local/bin/env`, `~/.cargo/env`), then puts
-  `~/.local/bin` ahead of `~/.pixi/bin` before looking up applications. It
-  reapplies that order after loading shell integrations and aliases so repeated
-  sourcing keeps the same priorities. `init.sh`'s `ensure_tools_on_path` calls
-  it before `setup_pyenv`/`setup_completions` so a `uv` you installed to
-  `~/.local/bin` is found this run.
 - `cd` is overridden to use `pushd` (a directory stack); `vdirs` lists it
   newest-first, capped to the top 10 so a long-lived stack stays readable
   (`vdirs N` for the top N, `vdirs all` for the whole stack).
@@ -488,14 +483,114 @@ configured reload binding).
 - `gitconfig` rewrites `https://github.com/` push URLs to SSH
   (`git@github.com:`).
 
+### Desktop session and SSH agent
+
+With greetd's default `source_profile = true`, the login command receives
+the environment from `/etc/profile` and `~/.profile`. Sway, programs launched
+with its `exec` bindings, Fuzzel, and local WezTerm processes inherit it.
+Keep machine-specific Sway settings in `config.local`.
+
+The existing Sway include for `/etc/sway/config.d/*` lets Fedora's
+`sway-systemd` integration import Wayland and desktop variables into the user
+manager. The agent socket comes from a separate source. Systemd reads
+`~/.config/environment.d/ssh-agent.conf` at user-manager startup and reload,
+expands `XDG_RUNTIME_DIR`, and exports the local socket to its services.
+This file takes effect independently of the compositor and of forwarded
+agents in SSH shells. For a custom config directory, set `XDG_CONFIG_HOME`
+before the user manager starts or reloads. See the
+[systemd environment.d documentation](https://www.freedesktop.org/software/systemd/man/latest/environment.d.html).
+
+On Plasma, Fedora's `/etc/xdg/plasma-workspace/env/ssh-agent.sh`, where
+installed, supplies the same fallback if the login environment has no agent.
+Select Plasma from the greeter when you need the fallback desktop.
+
 ### SSH client config (`ssh/`)
 
 `init.sh` symlinks `ssh/config` to `~/.ssh/config` and backs up an existing
-config under `~/dotfiles_backup_<timestamp>/ssh/`. `doctor.sh` checks that the
-link points to the repository copy.
+config under `~/dotfiles_backup_<timestamp>/ssh/`. It sets `~/.ssh` to mode
+`0700` and removes group and other write access from the shared config. Its
+control sockets live directly in `~/.ssh` under `control-%C`. Only the shared
+client config is tracked under `ssh/`.
 
-Keep host aliases and per-machine settings in `~/.ssh/config.local`. OpenSSH
-reads that optional file before the shared `Host *` defaults.
+Keep host aliases and private SSH options in `~/.ssh/config.local`. OpenSSH
+reads that optional include before the shared `Host *` defaults. The defaults
+cache a key for one hour after first use and keep a multiplexed connection
+open for ten minutes after its last session closes. Agent forwarding is off
+by default.
+
+The distribution provides `ssh-agent.socket` and `ssh-agent.service` in
+`openssh-clients`. The socket listens at `$XDG_RUNTIME_DIR/ssh-agent.socket`
+and starts the agent on demand. If setup could not enable it, run
+`systemctl --user enable --now ssh-agent.socket` from a regular local login.
+Aurora and Fedora Asahi Remix 45 ship the socket with the same path.
+
+### Fresh-login checks
+
+1. After setup, choose **Sway** in tuigreet and sign in. To check a program
+   launched by Sway itself, run this from a terminal in the session and read
+   the file after the command executes.
+
+   ```bash
+   swaymsg exec 'printf "%s\n" "$SSH_AUTH_SOCK" > "$XDG_RUNTIME_DIR/dotfiles-sway-agent"'
+   cat "$XDG_RUNTIME_DIR/dotfiles-sway-agent"
+   ```
+
+2. Launch WezTerm with the Sway keybinding. Check the prompt, history search,
+   completion, and directory stack (`cd` then `vdirs`). Check the socket in
+   the pane with `printf '%s\n' "$SSH_AUTH_SOCK"`. Expect
+   `$XDG_RUNTIME_DIR/ssh-agent.socket` for the packaged agent.
+3. Run `bash -lc 'printf "%s\n" "$SSH_AUTH_SOCK"; command -v wezterm'`.
+   Check that the login shell sees the same agent and can find the terminal.
+4. Run `bash -c '. "$HOME/.bashrc"; printf "%s\n" non-interactive-ok'`.
+   The marker should be the only output. An ordinary `bash -c` inherits the
+   environment of its caller. Explicitly sourcing the rc file exercises the
+   branch used when Bash reads it for remote commands.
+5. Launch WezTerm from Fuzzel and compare the socket. To check the launched
+   program directly, you can select a temporary desktop entry with the
+   following contents. Save it as
+   `${XDG_DATA_HOME:-$HOME/.local/share}/applications/dotfiles-agent-check.desktop`
+   and replace `RUNTIME_DIR` with the value of `$XDG_RUNTIME_DIR`. After
+   launching the entry, read `$XDG_RUNTIME_DIR/dotfiles-fuzzel-agent` and
+   remove the desktop entry.
+
+   ```ini
+   [Desktop Entry]
+   Type=Application
+   Name=Dotfiles agent check
+   Exec=/bin/sh -c "printenv SSH_AUTH_SOCK > 'RUNTIME_DIR/dotfiles-fuzzel-agent'"
+   ```
+
+6. Check the user manager and a disposable user service.
+
+   ```bash
+   systemctl --user show-environment | sed -n '/^SSH_AUTH_SOCK=/p'
+   systemd-run --user --wait --pipe --quiet /usr/bin/printenv SSH_AUTH_SOCK
+   ```
+
+7. Run `systemctl --user is-enabled ssh-agent.socket`,
+   `systemctl --user status ssh-agent.socket`, and `ssh-add -l`. An empty
+   identity list is normal before first use. If the manager is missing the
+   variable, check the installed link, then run
+   `systemctl --user daemon-reload` and repeat the user-service check.
+   If the shell points to a missing socket, check `test -S "$SSH_AUTH_SOCK"`
+   and where the path came from before changing it. A forwarded socket
+   belongs to the SSH connection that created it. Use `ssh -G github.com`
+   to inspect effective options, including any local `IdentityAgent`
+   override. Keep that output and key fingerprints local.
+8. When you are ready to authenticate, run `ssh -S none -T git@github.com`
+   with a configured GitHub key. If the key was absent from the agent,
+   `ssh-add -l` should list it afterward. Repeat the SSH command within the
+   cache lifetime and check that it uses the key without another passphrase
+   prompt. GitHub can report successful authentication and still return a
+   nonzero exit status because it offers no shell.
+9. Close and reopen WezTerm without leaving the desktop session. Check the
+   socket and the cached identity again.
+10. On a later login, select **Plasma** where installed. Check the terminal
+    socket, `ssh-add -l`, and the systemd user-service probe.
+11. Repeat on Fedora Asahi Remix. Use
+    `rpm -ql openssh-clients | grep '/ssh-agent.socket$'` to verify the
+    installed unit and check that `sway-systemd` provides the expected
+    integration if using Sway.
 
 ### Shared agent instructions (`shared/`)
 
