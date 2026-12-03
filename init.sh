@@ -42,54 +42,6 @@ setup_symlink() {
     ln -s "$src_file" "$dest_file"
 }
 
-# Rename a user-owned override only when its new path is free.
-migrate_local_file() {
-    local old_file="$1" new_file="$2"
-
-    if { [ -f "$old_file" ] || [ -L "$old_file" ]; } &&
-       [ ! -e "$new_file" ] && [ ! -L "$new_file" ]; then
-        echo "Moving $old_file to $new_file"
-        mv -n -- "$old_file" "$new_file"
-    fi
-}
-
-# Older installs linked the tracked codex/config.toml directly over Codex's
-# writable user config. After the tracked defaults moved to a named profile,
-# remove only that legacy link (including a dangling one after a git update) so
-# Codex can create a regular local config.toml for trust and other runtime state.
-migrate_codex_base_config() {
-    local config="$HOME/.codex/config.toml"
-    local legacy="$DOTFILES_PATH/codex/config.toml"
-
-    if [ -L "$config" ] && \
-       [ "$(readlink "$config")" = "$legacy" ]; then
-        echo "Removing legacy Codex config symlink $config"
-        rm -f "$config"
-    fi
-}
-
-# Detach the old profile link, preserving any settings still at its target.
-migrate_codex_profile() {
-    local profile="$HOME/.codex/dotfiles.config.toml"
-    local legacy="$DOTFILES_PATH/codex/dotfiles.config.toml"
-    local temp
-
-    if [ -L "$profile" ] && \
-       [ "$(readlink "$profile")" = "$legacy" ]; then
-        if [ -f "$profile" ]; then
-            echo "Keeping Codex profile settings in $profile"
-            temp="$(mktemp "$profile.XXXXXX")"
-            if ! cat "$profile" > "$temp" || ! mv -f "$temp" "$profile"; then
-                rm -f "$temp"
-                return 1
-            fi
-        else
-            echo "Removing dangling Codex profile symlink $profile"
-            rm -f "$profile"
-        fi
-    fi
-}
-
 # Warn to stderr with a uniform prefix.
 warn() {
     echo "Warning: $*" >&2
@@ -172,11 +124,6 @@ seed_sway_local_config() {
         cp -nT -- "$DOTFILES_PATH/sway/config.local.example" "$local_conf"
     fi
 }
-
-migrate_local_file "$HOME/.bashrc_local" "$HOME/.bashrc.local"
-migrate_local_file "$config_dir/sway/local.conf" "$config_dir/sway/config.local"
-migrate_codex_base_config
-migrate_codex_profile
 
 echo "Setting up dotfiles"
 mkdir -p -m 700 "$HOME/.ssh"

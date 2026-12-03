@@ -131,9 +131,8 @@ An unavailable optional parser or application is reported as `SKIP`, never as a
 pass; failures still make the command exit nonzero.
 
 Per-machine overrides managed by these dotfiles use the `.local` suffix and
-live beside the installed configs. `init.sh` migrates `~/.bashrc_local` to
-`~/.bashrc.local` and Sway's `local.conf` to `config.local`. If both
-names exist, setup keeps both files and the application loads the `.local` one.
+live beside the installed configs, such as `~/.bashrc.local` for Bash and
+`config.local` in the Sway config directory.
 
 ## Dependencies
 
@@ -345,10 +344,9 @@ the repository layout. It also links `swaylock/config` and `fuzzel/fuzzel.ini`.
 All these paths are under `${XDG_CONFIG_HOME:-$HOME/.config}`.
 Setup backs up replaced Sway helper scripts under `sway/` and the swaylock config
 under `swaylock/` inside the backup directory.
-If `config.local` is still missing from the Sway config directory after
-migration, setup copies `sway/config.local.example` there. Replace the
-placeholders in your copy before loading the Sway config. Re-running setup
-preserves your local file.
+If `config.local` is missing from the Sway config directory, setup copies
+`sway/config.local.example` there. Replace the placeholders in your copy before
+loading the Sway config. Re-running setup preserves your local file.
 
 Setup also links `fcitx5/conf/waylandim.conf` and backs up any replaced file
 under `fcitx5/conf/` in the backup directory. `PersistentVirtualKeyboard=True`
@@ -569,12 +567,6 @@ The `codex` shell function and jailed `jaico` launcher in `bash_aliases` select
 that local profile file is absent. An explicit `-p` or `--profile` takes
 precedence, and administrative commands such as `doctor`, `login`, and `update`
 pass through as given. Use `command codex` to launch the executable directly.
-
-Existing installs can run `init.sh` to turn the old repository profile symlink
-into a regular local file while its target still exists. If updating an older
-checkout where Git will delete the tracked TOML, save a copy of the profile
-before pulling so you can restore it as a local file. Setup also cleans up an
-old profile link whose target is already gone.
 
 The `scope` and `scopenext` prompts recommend an available exact model ID and
 reasoning effort based on the task. `rules/no-push.rules` forbids `git push`
