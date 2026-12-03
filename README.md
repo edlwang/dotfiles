@@ -308,11 +308,9 @@ how it's structured:
   The prefix is `Ctrl+Space` deliberately so it never collides with tmux's
   `Ctrl+b` — a real tmux can run inside a WezTerm pane (locally or over SSH) with
   both layers live at once.
-- **Split names are inverted vs. Terminator/tmux.** Those call the *below* split
-  "horizontal"; WezTerm calls it `SplitVertical` (and the *right* split
-  `SplitHorizontal`). The binds map Terminator's `Ctrl+Shift+O` and tmux's `"` to
-  `SplitVertical`, etc. — matching muscle memory, not the names. Don't "correct"
-  the apparent mismatch.
+- **Split directions.** `Ctrl+Shift+E` and the leader `"` split below
+  (`SplitVertical`). `Ctrl+Shift+O` and the leader `%` split right
+  (`SplitHorizontal`).
 - **New splits/tabs open in the current pane's directory.** The split binds use
   `domain = "CurrentPaneDomain"`, but WezTerm only inherits the cwd if the shell
   reports it via the OSC 7 escape sequence each prompt. The distro emitters
@@ -329,14 +327,8 @@ how it's structured:
   character (with `mapped:`, and both with and without `SHIFT`, since WezTerm
   versions disagree on whether the shift is reported). Add new symbol binds
   through it, not as plain `{ key = …, mods = L }` entries.
-- **Multiplexing is always on; persistence is opt-in (tmux-style).** A plain
-  `wezterm` launch is an independent, ephemeral terminal on the in-process local
-  domain. `config.unix_domains` defines a background mux server but nothing
-  auto-connects to it — run `wezterm connect unix` (new window), `wezterm connect
-  --new-tab unix` (tab in the active window), or pick the `unix` domain from the
-  leader launcher (`Ctrl+Space s`) for persistent panes/tabs that reattach on the
-  next `connect` — the `tmux detach`/`attach` equivalent (survives closing the
-  window, not a reboot).
+
+Run tmux inside a WezTerm pane for persistent sessions.
 
 `wezterm/tmux-testing.md` is a manual test checklist for the command layer.
 

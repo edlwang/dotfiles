@@ -54,22 +54,7 @@ config.keys = {
 	{ key = "mapped:+", mods = "CTRL|SHIFT", action = act.IncreaseFontSize },
 }
 
--- ── WezTerm-as-tmux ─────────────────────────────────────────────────────────
--- WezTerm does its own multiplexing on every machine. The command layer uses
--- prefix Ctrl+Space, distinct from tmux's Ctrl+b, so the two never collide: you
--- can still run tmux inside a WezTerm pane (its Ctrl+b passes straight through,
--- locally or over SSH) if you want.
---
--- Persistence is opt-in, like tmux. A plain `wezterm` launch is an independent,
--- ephemeral terminal on the in-process local domain — close the window and its
--- panes are gone. The `unix` domain below defines a background mux server but
--- nothing auto-connects to it: run `wezterm connect unix` for a persistent
--- session in a new window (the `tmux attach` equivalent), `wezterm connect
--- --new-tab unix` to attach as a tab in the active window, or pick the `unix`
--- domain from the leader launcher (Ctrl+Space s). The server is spawned on first
--- connect and survives closing the window, but not a reboot.
-config.unix_domains = { { name = "unix" } }
-
+-- Local WezTerm pane and tab shortcuts.
 -- Prefix. Ctrl+Space avoids clobbering readline/Neovim Ctrl-letter binds and
 -- leaves Ctrl+b free for tmux on remote servers.
 config.leader = { key = "Space", mods = "CTRL", timeout_milliseconds = 2000 }
@@ -117,10 +102,6 @@ local tmux_keys = {
 	{ key = "n", mods = L, action = act.ActivateTabRelative(1) },
 	{ key = "p", mods = L, action = act.ActivateTabRelative(-1) },
 	{ key = "w", mods = L, action = act.ShowTabNavigator },
-
-	-- Sessions / detach (only meaningful with persistence on, harmless otherwise)
-	{ key = "d", mods = L, action = act.DetachDomain("CurrentPaneDomain") },
-	{ key = "s", mods = L, action = act.ShowLauncherArgs({ flags = "FUZZY|DOMAINS" }) },
 }
 
 -- Ctrl+Space <n> → window/tab n (tmux base index 0)
