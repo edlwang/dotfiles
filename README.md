@@ -198,9 +198,10 @@ What each is for:
 - **fd** — speeds up Telescope `find_files`; the package is `fd-find` on both
   Debian/Ubuntu (binary `fdfind`, which Telescope handles) and Fedora (binary
   `fd`).
-- **fzf** *(optional)* — powers `bashrc`'s Ctrl-R/Ctrl-T fuzzy shell search (see
-  [Shell](#shell-bashrc-bash_aliases)); absent, the shell falls back to plain
-  history recall with no startup errors.
+- **fzf** *(optional)* — install a build that supports `fzf --bash` for
+  `bashrc`'s Ctrl-R/Ctrl-T fuzzy shell search (see
+  [Shell](#shell-bashrc-bash_aliases)). `doctor.sh` warns if fzf is missing or
+  cannot generate the Bash integration.
 - **FiraMono Nerd Font** — Neovim's icons (neo-tree, lualine, which-key, fidget)
   and WezTerm glyphs.
 - **Neovim ≥ 0.11** — the config uses the `vim.lsp.config` API introduced in 0.11.
@@ -450,19 +451,13 @@ configured reload binding).
   re-source) and silently skipped if `precmd_functions` isn't available (e.g.
   no WezTerm integration on this machine and starship falls back to plain
   `PROMPT_COMMAND`).
-- **fzf's Bash integration is enabled only when `fzf` is installed** (an
-  optional, user-installed dependency — see [Dependencies](#dependencies)):
-  `Ctrl-R` fuzzy-searches this shell's own history (consistent with the
-  `history -a`-only design above — it is *not* the cross-pane synchronized
-  history) and `Ctrl-T` inserts a selected file path, using `fd`/`fdfind` for
-  candidates when present. `bashrc` prefers the modern `fzf --bash` (>= 0.48)
-  and falls back to sourcing `key-bindings.bash`/`completion.bash` from common
-  distro paths or the Linuxbrew prefix. **Alt-C is deliberately left unbound**: fzf's
-  default Alt-C binding `cd`s with a bare `builtin cd`, which would bypass the
-  pushd-backed `cd()` wrapper below and silently break the directory stack —
-  so `bashrc` sets `FZF_ALT_C_COMMAND=""`, fzf's own documented switch for
-  skipping that binding. The whole block is a no-op, and startup stays quiet,
-  when `fzf` isn't installed.
+- **`bashrc` loads the Bash integration when `fzf --bash` succeeds and emits a
+  script.** `Ctrl-R` fuzzy-searches this shell's own history, and `Ctrl-T`
+  inserts a selected file path, using `fd`/`fdfind` for candidates when
+  present. `FZF_ALT_C_COMMAND=""` disables fzf's Alt-C binding because it
+  would bypass the pushd-backed `cd()` wrapper below. If fzf is missing or
+  cannot generate the integration, startup stays quiet and Bash keeps its
+  usual bindings.
 - **`PATH` additions go through `path_prepend`** (from `shellenv`): it moves an
   existing dir to the front, dropping any earlier occurrence. `bashrc` loads
   the tool environments (`~/.local/bin/env`, `~/.cargo/env`), then puts

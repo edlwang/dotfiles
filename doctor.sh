@@ -94,7 +94,14 @@ optional_command "TeX" "install a TeX distribution for VimTeX/texlab" latex pdfl
 optional_command "PDF viewer" "install a viewer for VimTeX PDF preview" zathura okular evince
 optional_command "jai" "install it to use the configured agent sandbox" jai
 optional_command "Rust toolchain" "install rustup/cargo to work on Rust projects" rustup cargo rustc
-optional_command "fzf" "install it for bashrc's Ctrl-R/Ctrl-T fuzzy search" fzf
+if ! have_cmd fzf; then
+    warn "fzf is optional; install a build that supports fzf --bash for Bash's Ctrl-R/Ctrl-T fuzzy search"
+elif fzf_bash_snippet="$(fzf --bash 2>/dev/null)" && [ -n "$fzf_bash_snippet" ]; then
+    pass "fzf (optional): $(command_version fzf), Bash integration available (fzf --bash)"
+else
+    warn "fzf is optional; fzf's Ctrl-R/Ctrl-T bindings are unavailable. Upgrade fzf to a build that supports fzf --bash."
+fi
+unset fzf_bash_snippet
 optional_command "Waybar" "install it to use the configured Sway status bar" waybar
 optional_command "Python 3" "install it for Waybar's custom GPU module" python3
 optional_command "wlsunset" "install it for the night light in Sway and Waybar" wlsunset

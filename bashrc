@@ -136,11 +136,11 @@ if declare -p precmd_functions &>/dev/null; then
     unset already_registered precmd_fn
 fi
 
-# Enable fzf's Bash integration -- fuzzy Ctrl-R history search and Ctrl-T file
-# insertion -- only when fzf is installed. fzf is an optional, user-installed
-# dependency (see README -> Dependencies), so this entire block is a no-op,
-# and startup stays quiet, when it's absent.
-if have_cmd fzf; then
+# Enable fuzzy Ctrl-R history search and Ctrl-T file insertion when fzf
+# can generate its Bash integration. Startup stays quiet when fzf is
+# missing or cannot generate the integration.
+if have_cmd fzf && fzf_bash_snippet="$(fzf --bash 2>/dev/null)" && \
+   [ -n "$fzf_bash_snippet" ]; then
     # Prefer fd/fdfind for the candidate list fed to Ctrl-T (and to plain `fzf`
     # invocations via FZF_DEFAULT_COMMAND): faster than fzf's default find-based
     # walk and it honors .gitignore. Same fd/fdfind binary-name split used
@@ -164,33 +164,9 @@ if have_cmd fzf; then
     # touch the cwd) are unaffected.
     export FZF_ALT_C_COMMAND=""
 
-    # Modern fzf (>= 0.48) generates its own key-bindings/completion via a
-    # single `fzf --bash` call. Older builds (and some distro/doc packages)
-    # only ship the two shell snippets on disk, so fall back to sourcing the
-    # first copy found in common distro paths or under the Linuxbrew prefix.
-    # Check for output: old versions can print nothing for an unsupported flag,
-    # and eval of an empty string succeeds.
-    fzf_bash_snippet="$(fzf --bash 2>/dev/null)"
-    if [ -n "$fzf_bash_snippet" ]; then
-        eval "$fzf_bash_snippet"
-    else
-        fzf_shell_dir=""
-        for fzf_candidate in /usr/share/fzf/shell /usr/share/fzf \
-            /usr/share/doc/fzf/examples; do
-            [ -f "$fzf_candidate/key-bindings.bash" ] && fzf_shell_dir="$fzf_candidate" && break
-        done
-        if [ -z "$fzf_shell_dir" ] && have_cmd brew; then
-            fzf_candidate="$(brew --prefix 2>/dev/null)/opt/fzf/shell"
-            [ -f "$fzf_candidate/key-bindings.bash" ] && fzf_shell_dir="$fzf_candidate"
-        fi
-        if [ -n "$fzf_shell_dir" ]; then
-            . "$fzf_shell_dir/key-bindings.bash"
-            [ -f "$fzf_shell_dir/completion.bash" ] && . "$fzf_shell_dir/completion.bash"
-        fi
-        unset fzf_shell_dir fzf_candidate
-    fi
-    unset fzf_bash_snippet
+    eval "$fzf_bash_snippet"
 fi
+unset fzf_bash_snippet
 
 # Alias definitions.
 # You may want to put all your additions into a separate file like
