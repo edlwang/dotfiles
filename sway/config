@@ -264,6 +264,9 @@ set $power_menu "${XDG_CONFIG_HOME:-$HOME/.config}/sway/power-menu.sh"
 bindsym $mod+grave exec $power_menu menu '$lock_command'
 bindsym $mod+Shift+e exec $power_menu logout
 
+# Keybinding finder
+bindsym $mod+F12 exec sh "${XDG_CONFIG_HOME:-$HOME/.config}/sway/keybindings.sh"
+
 ### Session startup
 
 # wlsunset
