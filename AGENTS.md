@@ -14,9 +14,9 @@ rules and gotchas an agent needs on top of that documentation.
   immediately. Run `./check.sh` after changes, then verify affected live behavior
   by sourcing it (`source ~/.bashrc`) or relaunching Neovim or WezTerm when
   appropriate. Don't claim something works unless you've checked it.
-- **Keep `bashrc`/`bash_aliases` cross-platform.** OS-specific shell code belongs
-  in the per-platform `bashrc_<os>` files, and OS-specific *setup* logic in
-  `init_<os>.sh` (see README → Shell).
+- **Target Linux.** Keep shell settings in `bashrc`, aliases and shell functions
+  in `bash_aliases`, and setup in `init.sh`. Keep the desktop symlink list in
+  `desktop_links.sh` so setup and doctor use the same paths.
 - **Commits:** one focused commit per logical unit, in Conventional Commits
   format (`type(scope): summary`). Diff your changes before committing so the
   message reflects only what landed in the repo. Never `git push` — leave that to

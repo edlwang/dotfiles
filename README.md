@@ -1,8 +1,6 @@
 # dotfiles
 
-> Runs on **Linux**, **macOS**, and **Windows** (via Git Bash).
-
-Personal dotfiles for bash, Neovim, WezTerm, and Sway with Waybar (Linux).
+Personal Linux dotfiles for Bash, Neovim, WezTerm, and Sway with Waybar.
 `init.sh` symlinks tracked files into `$HOME`, so **editing a file here immediately
 changes the live config** (the symlinks point back into this repo). There is no build step —
 the "product" is the configuration itself — but `check.sh` provides repeatable
@@ -29,9 +27,7 @@ source ~/.bashrc   # or open a new shell
 `init.sh` is idempotent — safe to re-run. It backs up any pre-existing real files
 to `~/dotfiles_backup_<timestamp>/`, symlinks the configs into place, and (if `uv`
 is installed) creates a `~/py313` uv venv. It is **config-only**: it installs no
-tools — provision those yourself (see [Install yourself](#install-yourself)). On
-Windows it also enables real symlinks (`MSYS=winsymlinks:nativestrict`, which
-needs Developer Mode or an elevated shell).
+tools — provision those yourself (see [Install yourself](#install-yourself)).
 
 Apply later edits with `source ~/.bashrc` (alias `sbrc`) for `bashrc`/
 `bash_aliases` changes. Neovim changes take effect on next launch; WezTerm
@@ -44,16 +40,11 @@ auto-reloads its config on save.
 ├── init.sh             Idempotent setup: symlinks dotfiles (config-only)
 ├── doctor.sh           Read-only dependency, version, and symlink diagnostics
 ├── check.sh            Read-only repository configuration smoke checks
-├── init_linux.sh       Linux setup hook (Sway, swaylock, Fuzzel, Fcitx5, Waybar, swaync, nmtui)
-├── init_windows.sh     Windows setup hook (enables real symlinks)
-├── linux_desktop_links.sh  Linux desktop symlink list for setup and doctor
-├── shellenv            Sets $SYSTEM_OS + shared shell helpers; sourced by bashrc + init.sh
-├── bashrc              Cross-platform shell config (the entry point)
-├── bash_aliases        Cross-platform aliases
+├── desktop_links.sh   Desktop symlink list for setup and doctor
+├── shellenv            Command lookup and PATH helpers for bashrc, init.sh, and doctor.sh
+├── bashrc              Bash configuration
+├── bash_aliases        Aliases and shell functions
 ├── bash_profile        Sources ~/.bashrc so login shells match interactive ones
-├── bashrc_linux        }
-├── bashrc_macos        }  Per-OS shell config, sourced by bashrc
-├── bashrc_windows      }
 ├── gitconfig           Git config (rewrites GitHub https push URLs to ssh)
 ├── ssh/config          OpenSSH client defaults → ~/.ssh/config
 ├── nvim/               Neovim config — the bulk of the repo
@@ -116,7 +107,6 @@ Quick map of "I want to change X" → where to do it. See
 | Check repository configuration | `./check.sh` (read-only; syntax, prompt parity, whitelists, and isolated app loading) |
 | Add a shell alias | edit `bash_aliases`, then `sbrc` |
 | Add a per-machine shell setting | edit `~/.bashrc.local`, then `sbrc` |
-| Add OS-specific shell behavior | edit `bashrc_<os>` (keep `bashrc`/`bash_aliases` cross-platform) |
 | Add a Neovim plugin | drop `nvim/lua/edlwang/plugins/<name>.lua` returning a lazy.nvim spec |
 | Add a Neovim settings module | create `editor/<name>.lua` + add a `require` in `editor/init.lua` |
 | Enable/configure an LSP server | add a key to the `servers` table in `plugins/lsp-config.lua` |
@@ -137,7 +127,7 @@ pass; failures still make the command exit nonzero.
 
 Per-machine overrides managed by these dotfiles use the `.local` suffix and
 live beside the installed configs. `init.sh` migrates `~/.bashrc_local` to
-`~/.bashrc.local` and Sway's `local.conf` to `config.local` on Linux. If both
+`~/.bashrc.local` and Sway's `local.conf` to `config.local`. If both
 names exist, setup keeps both files and the application loads the `.local` one.
 
 ## Dependencies
@@ -150,70 +140,48 @@ as the known set, not a guarantee.
 `init.sh` is **config-only**: it symlinks the configs and, if `uv` is already
 present, creates the `~/py313` venv — but it installs **no** tools. Run
 `./doctor.sh` afterward (and whenever the environment seems incomplete) to check
-required commands, the Neovim 0.11 minimum, the platform clipboard provider,
+required commands, the Neovim 0.11 minimum, the Linux clipboard provider,
 and every exact symlink installed by `init.sh`. It makes no changes and exits
 nonzero only for missing hard requirements or broken required links. Optional
 features such as bash-completion, TeX/PDF support, jai, Rust, fzf, Stylua, the
 py313 activation script, and eligible generated completions are reported as
 warnings.
 
-Provision per OS:
+Use your distribution's package manager for Node.js, npm, ripgrep, fd, fzf, the
+tree-sitter CLI, and a clipboard tool (`xclip`/`xsel` on X11, `wl-clipboard` on
+Wayland — see the rationale below); **starship** and **uv** via their official
+`curl | sh` installers (starship.rs / astral.sh); **Neovim ≥ 0.11** from a
+recent build (distro packages are often older — PPA / AppImage / `bob` /
+Homebrew) and **WezTerm** natively (binary on `PATH`); the FiraMono Nerd Font
+from the [Nerd Fonts release](https://github.com/ryanoasis/nerd-fonts/releases/latest).
 
-- **macOS** — Homebrew:
+- **Aurora** — Homebrew (the standard path on this atomic Fedora image):
 
   ```bash
-  brew install starship uv node ripgrep fd fzf tree-sitter neovim
-  brew install --cask wezterm font-fira-mono-nerd-font
+  brew install starship uv npm ripgrep fd fzf tree-sitter-cli neovim wl-clipboard
+  brew tap wezterm/wezterm-linuxbrew
+  brew install --HEAD wezterm/wezterm-linuxbrew/wezterm
+  brew install --cask font-fira-mono-nerd-font
   ```
 
-- **Windows** — `winget` for most, `scoop` for the two with no winget package:
+  For the optional agent sandbox
+  ([jai](#sandboxing-ai-agents-with-jai-jai)), build jai from source —
+  it's not packaged for Aurora. The trick on an atomic image is that
+  `/usr/local` is a writable, `/var`-backed path (`/var/usrlocal`), so it's
+  the right home for the setuid binary — it survives image updates with no
+  `rpm-ostree` layering. Point `./configure` at it explicitly with
+  `--prefix=/usr/local`; under the brew build environment the prefix won't
+  default there on its own. The base image already has a C++23 compiler
+  (`g++`), `make`, and `git`; brew supplies the autotools and pandoc the git
+  build needs:
 
   ```bash
-  winget install Starship.Starship astral-sh.uv OpenJS.NodeJS \
-      BurntSushi.ripgrep.MSVC sharkdp.fd junegunn.fzf Neovim.Neovim wez.wezterm
-  scoop install tree-sitter                          # no winget package
-  scoop bucket add nerd-fonts && scoop install FiraMono-NF
+  brew install autoconf automake pandoc
+  git clone https://github.com/stanford-scs/jai.git
+  cd jai && ./autogen.sh && ./configure --prefix=/usr/local && make
+  sudo make install        # installs the setuid-root binary into /usr/local
+  sudo systemd-sysusers    # creates the unprivileged `jai` user for strict mode
   ```
-
-  winget/scoop update only the *persisted* PATH, so **open a new shell before
-  running `init.sh`** — otherwise it won't see `uv` and will skip the `~/py313`
-  venv (re-run it in a fresh shell to create it).
-
-- **Linux** — your package manager for `nodejs npm`, `ripgrep`, `fd`, `fzf`,
-  `tree-sitter`, and a clipboard tool (`xclip`/`xsel` on X11, `wl-clipboard` on
-  Wayland — see the rationale below); **starship** and **uv** via their official
-  `curl | sh` installers (starship.rs / astral.sh); **Neovim ≥ 0.11** from a
-  recent build (distro packages are often older — PPA / AppImage / `bob` /
-  Homebrew) and **WezTerm** natively (binary on `PATH`); the FiraMono Nerd Font
-  from the [Nerd Fonts release](https://github.com/ryanoasis/nerd-fonts/releases/latest).
-
-  - **Aurora** — Homebrew (the standard path on this atomic Fedora image):
-
-    ```bash
-    brew install starship uv npm ripgrep fd fzf tree-sitter-cli neovim wl-clipboard
-    brew tap wezterm/wezterm-linuxbrew
-    brew install --HEAD wezterm/wezterm-linuxbrew/wezterm
-    brew install --cask font-fira-mono-nerd-font
-    ```
-
-    For the optional agent sandbox
-    ([jai](#sandboxing-ai-agents-with-jai-jai)), build jai from source —
-    it's not packaged for Aurora. The trick on an atomic image is that
-    `/usr/local` is a writable, `/var`-backed path (`/var/usrlocal`), so it's
-    the right home for the setuid binary — it survives image updates with no
-    `rpm-ostree` layering. Point `./configure` at it explicitly with
-    `--prefix=/usr/local`; under the brew build environment the prefix won't
-    default there on its own. The base image already has a C++23 compiler
-    (`g++`), `make`, and `git`; brew supplies the autotools and pandoc the git
-    build needs:
-
-    ```bash
-    brew install autoconf automake pandoc
-    git clone https://github.com/stanford-scs/jai.git
-    cd jai && ./autogen.sh && ./configure --prefix=/usr/local && make
-    sudo make install        # installs the setuid-root binary into /usr/local
-    sudo systemd-sysusers    # creates the unprivileged `jai` user for strict mode
-    ```
 
 What each is for:
 
@@ -231,30 +199,19 @@ What each is for:
 - **FiraMono Nerd Font** — Neovim's icons (neo-tree, lualine, which-key, fidget)
   and WezTerm glyphs.
 - **Neovim ≥ 0.11** — the config uses the `vim.lsp.config` API introduced in 0.11.
-- **git** — lazy.nvim bootstraps itself with `git clone` and clones/updates every
-  Neovim plugin through git, so it's required on **every** platform, not just
-  Windows. macOS gets it with the Xcode Command Line Tools, Windows from Git for
-  Windows, Linux from your package manager.
+- **git** — lazy.nvim uses Git to clone and update Neovim plugins.
 - **C compiler (`gcc`/`clang`/`cc`) + `make`** — nvim-treesitter compiles parsers
-  from C, and `telescope-fzf-native.nvim` builds with `make` (on macOS both come
-  with the Xcode Command Line Tools that Homebrew requires).
-- **WezTerm** — the terminal; on Linux a native install is assumed (binary on
-  `PATH`); see [WezTerm](#wezterm-wezterm).
-- **Clipboard tool** *(Linux only)* — `<leader>y` / `<leader>Y` yank to the system
-  clipboard (the `"+` register), which needs `xclip`/`xsel` (X11) or `wl-clipboard`
-  (Wayland). macOS (`pbcopy`) and Windows (`clip.exe`) have one built in. Without a
-  provider the yank silently no-ops; everything else still works.
+  from C, and `telescope-fzf-native.nvim` builds with `make`.
+- **WezTerm** — the terminal. Install the native executable on `PATH`. See
+  [WezTerm](#wezterm-wezterm).
+- **Clipboard tool** — `<leader>y` / `<leader>Y` yank to the system clipboard
+  (the `"+` register), which needs `xclip`/`xsel` (X11) or `wl-clipboard` (Wayland).
 - **bash-completion** *(optional)* — the shell's tab-completion loader. `bashrc`
   sources it and `init.sh` writes per-tool completion files into its completions dir
   for it to lazy-load; without the package those files never load and you fall back
-  to bash's default completion. On macOS it's Homebrew's `bash-completion@2`.
+  to bash's default completion.
 - **TeX distribution + PDF viewer** *(optional)* — only for LaTeX via VimTeX /
   the `texlab` LSP.
-
-**Windows prerequisites:** **Git for Windows** provides the bash that runs
-`init.sh`, and WezTerm launches `C:/Program Files/Git/bin/bash.exe` as its shell —
-it must be at that path. Turn on **Developer Mode** (or use an elevated shell) so
-`init.sh` can create the real symlinks.
 
 ### Handled inside Neovim
 
@@ -275,7 +232,7 @@ namespace `lua/edlwang/`:
 - `edlwang/lazy.lua` bootstraps **lazy.nvim** and auto-imports every file in
   `plugins/` via `{ import = "edlwang.plugins" }`.
 - `editor/` — one concern per file (`spacing`, `search`, `linenumbers`,
-  `windows`, `undo`, `terminal`, `misc`, `diagnostics`, `providers`,
+  `windows`, `undo`, `misc`, `diagnostics`, `providers`,
   `keybinds`), each registered in `editor/init.lua`. To add a settings module,
   create the file and add a `require` line there.
 - `plugins/` — one plugin per file, each **returning a lazy.nvim spec table**.
@@ -359,7 +316,7 @@ how it's structured:
 - **New splits/tabs open in the current pane's directory.** The split binds use
   `domain = "CurrentPaneDomain"`, but WezTerm only inherits the cwd if the shell
   reports it via the OSC 7 escape sequence each prompt. The distro emitters
-  (`vte.sh` / systemd) don't cover every platform and get dropped once starship
+  (`vte.sh` / systemd) vary by distribution and get dropped once starship
   owns the prompt, so `bashrc` instead sources WezTerm's own
   `wezterm/shell-integration.sh` (vendored verbatim from
   [upstream](https://github.com/wezterm/wezterm/blob/main/assets/shell-integration/wezterm.sh) —
@@ -381,14 +338,11 @@ how it's structured:
   next `connect` — the `tmux detach`/`attach` equivalent (survives closing the
   window, not a reboot).
 
-The config-dir symlinking and the Windows-only login-shell `default_prog` are
-driven by `init.sh`/`shellenv` and documented under [Shell](#shell-bashrc-bash_aliases)
-below. `wezterm/tmux-testing.md` is a manual test checklist for the command
-layer.
+`wezterm/tmux-testing.md` is a manual test checklist for the command layer.
 
 ### Sway (`sway/`)
 
-On Linux, `init.sh` symlinks `sway/config` and the Sway helper scripts listed in
+`init.sh` symlinks `sway/config` and the Sway helper scripts listed in
 the repository layout. It also links `swaylock/config` and `fuzzel/fuzzel.ini`.
 All these paths are under `${XDG_CONFIG_HOME:-$HOME/.config}`.
 Setup backs up replaced Sway helper scripts under `sway/` and the swaylock config
@@ -396,7 +350,7 @@ under `swaylock/` inside the backup directory.
 If `config.local` is still missing from the Sway config directory after
 migration, setup copies `sway/config.local.example` there. Replace the
 placeholders in your copy before loading the Sway config. Re-running setup
-preserves your local file. macOS and Windows skip this setup.
+preserves your local file.
 
 Setup also links `fcitx5/conf/waylandim.conf` and backs up any replaced file
 under `fcitx5/conf/` in the backup directory. `PersistentVirtualKeyboard=True`
@@ -465,48 +419,26 @@ configured reload binding).
 
 ### Shell (`bashrc`, `bash_aliases`)
 
-- **OS detection has a single source of truth: `shellenv`** (symlinked to
-  `~/.shellenv`), sourced by both `bashrc` (at startup) and `init.sh` (at install
-  time, from the repo copy since the symlink may not exist yet) so they never
-  disagree. It sets `SYSTEM_OS` (`Linux`/`macOS`/`Windows`/`Unknown`) and defines
-  the shared helpers both rely on: `have_cmd` (a quiet `command -v` wrapper),
-  `winpath` (MSYS↔Windows path converter), and `path_prepend` (below). Keep it
-  side-effect-free apart from setting `SYSTEM_OS`.
-- **OS-specific code lives in per-platform files**, not inline in `bashrc`, which
-  sources `~/.bashrc_<os>` (lowercased `SYSTEM_OS`, same dispatch as
-  `init_<os>.sh`) early — before the interactive guard, so e.g. the Windows `HOME`
-  normalization always runs. Add OS-only behavior to the matching `bashrc_<os>`;
-  keep `bashrc`/`bash_aliases` cross-platform. New platform files also need adding
-  to `init.sh`'s `setup_dotfiles`.
-- **`bash_profile` just sources `~/.bashrc`** so *login* shells load the same
-  config as non-login ones — notably the `bash -l` WezTerm launches on Windows and
-  the login shell macOS terminals use by default.
+- **`shellenv`** defines `have_cmd` for command lookup and `path_prepend` for
+  PATH ordering. Bash sources it through `~/.shellenv`. Setup and doctor source
+  the repository copy directly.
+- **`bash_profile` sources `~/.bashrc`** so login and non-login shells load the
+  same interactive configuration.
 - **`~/.bashrc.local`** is sourced last in interactive shells. Put per-machine
   shell settings there.
 - **`bashrc` sources the system-wide `/etc/bashrc`** where the distro keeps one at
-  that path (Fedora/RHEL family, macOS). There it's what runs `/etc/profile.d/*.sh`
-  for non-login *interactive* shells (the Homebrew/Linuxbrew shellenv, terminal cwd
+  that path (Fedora/RHEL family). There it's what runs `/etc/profile.d/*.sh`
+  for non-login *interactive* shells (the Linuxbrew shellenv, terminal cwd
   tracking, …), which a WezTerm pane would otherwise miss — this is what makes
   brew-installed tools work on Aurora. It mirrors the stock Fedora `~/.bashrc`;
   Debian keeps its system file at `/etc/bash.bashrc` (auto-sourced by interactive
   bash), so the `-f` guard cleanly no-ops there. It runs before the rest of
   `bashrc`, so starship's prompt and the `HIST*`/`PATH` settings override anything
   it sets.
-- **Neovim's config dir is platform-specific.** `init.sh`'s `nvim_config_dir`
-  symlinks `nvim/` to `$XDG_CONFIG_HOME/nvim` if set, else `~/AppData/Local/nvim`
-  on Windows or `~/.config/nvim` elsewhere — matching where Neovim looks.
-- **WezTerm's config dir is `~/.config/wezterm` everywhere** (unlike Neovim, no
-  AppData on Windows); `wezterm_config_dir` honors `$XDG_CONFIG_HOME` too. On
-  Windows, `wezterm.lua` launches Git Bash as a **login** shell (`bash.exe -l -i`);
-  without `-l`, `/etc/profile` never runs and `/usr/bin` is off `PATH`, so
-  git/starship can't be found.
-- **`init.sh`'s OS-specific setup lives in per-OS files** (`init_<os>.sh`), sourced
-  from the repo copy (init-time only, not symlinked). `init.sh` defines a no-op
-  `setup_os` hook that a present `init_<os>.sh` can override (and can set env like
-  `MSYS`). `init_windows.sh` sets `MSYS`, `init_linux.sh` links the Linux configs,
-  and macOS uses the default hook. Small
-  per-OS *values* (nvim dir, pyenv path) stay as inline `SYSTEM_OS` branches; only
-  *procedures* move out.
+- **Config directories follow XDG.** Setup and doctor use
+  `${XDG_CONFIG_HOME:-$HOME/.config}` for Neovim, WezTerm, and the desktop
+  configs. `desktop_links.sh` lists each managed desktop link and its backup
+  subdirectory.
 - **The prompt comes from starship** (which you install). `bashrc` runs `starship
   init bash` when it's present, else falls back to a simple, portable `PS1`, so the
   shell stays usable without it.
@@ -528,9 +460,8 @@ configured reload binding).
   `history -a`-only design above — it is *not* the cross-pane synchronized
   history) and `Ctrl-T` inserts a selected file path, using `fd`/`fdfind` for
   candidates when present. `bashrc` prefers the modern `fzf --bash` (>= 0.48)
-  and falls back to sourcing the platform's `key-bindings.bash`/
-  `completion.bash` otherwise, probing common install locations (no
-  hard-coded Homebrew prefix). **Alt-C is deliberately left unbound**: fzf's
+  and falls back to sourcing `key-bindings.bash`/`completion.bash` from common
+  distro paths or the Linuxbrew prefix. **Alt-C is deliberately left unbound**: fzf's
   default Alt-C binding `cd`s with a bare `builtin cd`, which would bypass the
   pushd-backed `cd()` wrapper below and silently break the directory stack —
   so `bashrc` sets `FZF_ALT_C_COMMAND=""`, fzf's own documented switch for
@@ -547,10 +478,9 @@ configured reload binding).
 - `cd` is overridden to use `pushd` (a directory stack); `vdirs` lists it
   newest-first, capped to the top 10 so a long-lived stack stays readable
   (`vdirs N` for the top N, `vdirs all` for the whole stack).
-- `pyenv` alias activates the `~/py313` uv venv created by `init.sh`. It's a
-  cross-platform single alias in `bash_aliases` that delegates to `svenv`, which
-  probes both the `bin/activate` (Unix) and `Scripts/activate` (Windows) layouts;
-  `setup_pyenv` still resolves the same path via `SYSTEM_OS`.
+- The `pyenv` alias activates the `~/py313` uv venv created by `init.sh`.
+  `svenv` activates `.venv/bin/activate` by default or reads `bin/activate` under
+  the directory you pass it.
 - **Tool completions are generated at install time, not eval'd at startup.**
   `init.sh`'s `setup_completions` writes each tool's bash completion (uv, uvx,
   pixi, rustup, cargo) to `~/.local/share/bash-completion/completions/<cmd>`,

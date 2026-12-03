@@ -13,20 +13,6 @@ config.inactive_pane_hsb = {
 	saturation = 0.9,
 	brightness = 0.7,
 }
-local launch_menu = {}
-
-if wezterm.target_triple:find("windows") then
-	-- Launch Git Bash as a login + interactive shell (-l -i). Without -l, MSYS's
-	-- /etc/profile never runs, so /usr/bin (uname, etc.) is absent from PATH and
-	-- shellenv's `uname -s` fails on startup with "uname: command not found".
-	config.default_prog = { "C:/Program Files/Git/bin/bash.exe", "-l", "-i" }
-	table.insert(launch_menu, {
-		label = "PowerShell",
-		args = { "powershell.exe", "-NoLogo" },
-	})
-end
-
-config.launch_menu = launch_menu
 
 config.keys = {
 	-- Only custom/overriding binds; WezTerm defaults (copy, paste, tabs, font
@@ -55,9 +41,8 @@ config.keys = {
 	{ key = "q", mods = "CTRL|SHIFT", action = act.QuitApplication },
 	{ key = "x", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
 
-	-- Rotate panes. Terminator uses Super+R, but Windows reserves the Win key at
-	-- the OS level, so use Ctrl+Shift+R instead (this overrides WezTerm's manual
-	-- reload, which is redundant: automatically_reload_config reloads on save).
+	-- Rotate panes. Ctrl+Shift+R overrides WezTerm's manual reload, and the
+	-- configuration reloads on save automatically.
 	-- Alt adds the reverse direction.
 	{ key = "r", mods = "CTRL|SHIFT", action = act.RotatePanes("Clockwise") },
 	{ key = "r", mods = "CTRL|SHIFT|ALT", action = act.RotatePanes("CounterClockwise") },

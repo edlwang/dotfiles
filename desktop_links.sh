@@ -1,6 +1,6 @@
-# Shared by Linux setup and doctor. The callback receives the repository
+# Shared by setup and doctor. The callback receives the repository
 # source, installed destination, and optional backup subdirectory.
-for_each_linux_desktop_link() {
+for_each_desktop_link() {
     local callback="$1" config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
     local source destination backup_subdir
 

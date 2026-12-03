@@ -3,10 +3,14 @@
 # Read-only environment diagnostics for this dotfiles repository.
 set -u
 
+if [[ $OSTYPE != linux* ]]; then
+    echo "doctor.sh: these dotfiles require Linux." >&2
+    exit 1
+fi
+
 DOTFILES_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DOTFILES_PATH/shellenv"
-DOTFILES_PATH="$(winpath "$DOTFILES_PATH")"
-HOME="$(winpath "$HOME")"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 passes=0 warnings=0 failures=0
 pass() { passes=$((passes + 1)); printf 'PASS: %s\n' "$*"; }
@@ -62,7 +66,7 @@ else
     fail "Neovim >= 0.11 is required. Install Neovim as described in README.md."
 fi
 
-require_command "Bash" "Install Bash (Git for Windows supplies it on Windows)." bash
+require_command "Bash" "Install Bash from your distribution." bash
 require_command "Git" "Install Git; it bootstraps and updates Neovim plugins." git
 require_command "WezTerm" "Install WezTerm as described in README.md." wezterm
 require_command "Starship" "Install Starship from starship.rs." starship
@@ -72,21 +76,14 @@ require_command "npm" "Install npm; Mason and markdown-preview require it." npm
 require_command "ripgrep" "Install ripgrep (the executable is rg)." rg
 require_command "fd" "Install fd; Debian/Ubuntu may provide it as fdfind." fd fdfind
 require_command "tree-sitter CLI" "Install the tree-sitter CLI." tree-sitter
-require_command "make" "Install make and your platform's build tools." make
-require_command "C compiler" "Install gcc, clang, or the platform C build tools." cc gcc clang cl cl.exe
+require_command "make" "Install make and your distribution's build tools." make
+require_command "C compiler" "Install GCC or Clang." cc gcc clang
 
-case "$SYSTEM_OS" in
-    Linux)
-        if clipboard="$(first_cmd wl-copy xclip xsel)"; then pass "Linux clipboard provider: $clipboard"
-        else fail "A Linux clipboard provider is required. Install wl-clipboard (Wayland) or xclip/xsel (X11)."; fi ;;
-    macOS)
-        if have_cmd pbcopy; then pass "macOS clipboard provider: pbcopy"
-        else fail "pbcopy is missing; restore the macOS system clipboard tools."; fi ;;
-    Windows)
-        if have_cmd clip.exe clip; then pass "Windows clipboard provider: clip.exe"
-        else fail "clip.exe is missing; ensure Windows system tools are on PATH."; fi ;;
-    *) warn "Unknown OS; clipboard provider could not be determined" ;;
-esac
+if clipboard="$(first_cmd wl-copy xclip xsel)"; then
+    pass "Linux clipboard provider: $clipboard"
+else
+    fail "A Linux clipboard provider is required. Install wl-clipboard (Wayland) or xclip/xsel (X11)."
+fi
 
 if [ -r /usr/share/bash-completion/bash_completion ] || [ -r /etc/bash_completion ] || \
    [ -r "${HOMEBREW_PREFIX:-/nonexistent}/etc/profile.d/bash_completion.sh" ]; then
@@ -95,50 +92,23 @@ else
     warn "bash-completion is optional; install it for generated command completions"
 fi
 optional_command "TeX" "install a TeX distribution for VimTeX/texlab" latex pdflatex xelatex lualatex
-optional_command "PDF viewer" "install a viewer for VimTeX PDF preview" zathura skim okular evince
+optional_command "PDF viewer" "install a viewer for VimTeX PDF preview" zathura okular evince
 optional_command "jai" "install it to use the configured agent sandbox" jai
 optional_command "Rust toolchain" "install rustup/cargo to work on Rust projects" rustup cargo rustc
 optional_command "fzf" "install it for bashrc's Ctrl-R/Ctrl-T fuzzy search" fzf
-if [ "$SYSTEM_OS" = Linux ]; then
-    optional_command "Waybar" "install it to use the configured Sway status bar" waybar
-    optional_command "Python 3" "install it for Waybar's custom GPU module" python3
-    optional_command "wlsunset" "install it for the night light in Sway and Waybar" wlsunset
-    if have_cmd swaync && have_cmd swaync-client; then
-        pass "SwayNotificationCenter (optional): swaync and swaync-client found"
-    else
-        warn "SwayNotificationCenter is optional; install swaync and swaync-client for Sway notifications"
-    fi
+optional_command "Waybar" "install it to use the configured Sway status bar" waybar
+optional_command "Python 3" "install it for Waybar's custom GPU module" python3
+optional_command "wlsunset" "install it for the night light in Sway and Waybar" wlsunset
+if have_cmd swaync && have_cmd swaync-client; then
+    pass "SwayNotificationCenter (optional): swaync and swaync-client found"
+else
+    warn "SwayNotificationCenter is optional; install swaync and swaync-client for Sway notifications"
 fi
-
-nvim_config_dir() {
-    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
-        printf '%s/nvim' "$(printf '%s' "$XDG_CONFIG_HOME" | tr '\134' '/')"
-    elif [ "$SYSTEM_OS" = Windows ]; then
-        local base="${LOCALAPPDATA:-$HOME/AppData/Local}"
-        printf '%s/nvim' "$(printf '%s' "$base" | tr '\134' '/')"
-    else printf '%s/nvim' "$HOME/.config"; fi
-}
-
-wezterm_config_dir() {
-    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
-        printf '%s/wezterm' "$(printf '%s' "$XDG_CONFIG_HOME" | tr '\134' '/')"
-    else printf '%s/wezterm' "$HOME/.config"; fi
-}
-
-# Neovim's data dir (vim.fn.stdpath("data")), where Mason installs tools.
-nvim_data_dir() {
-    if [ -n "${XDG_DATA_HOME:-}" ]; then
-        printf '%s/nvim' "$(printf '%s' "$XDG_DATA_HOME" | tr '\134' '/')"
-    elif [ "$SYSTEM_OS" = Windows ]; then
-        local base="${LOCALAPPDATA:-$HOME/AppData/Local}"
-        printf '%s/nvim-data' "$(printf '%s' "$base" | tr '\134' '/')"
-    else printf '%s/nvim' "$HOME/.local/share"; fi
-}
 
 # Mason installs Stylua into Neovim's data dir, which is usually not on PATH, so
 # check the Mason bin dir as well before warning.
-mason_bin="$(nvim_data_dir)/mason/bin"
-if stylua_cmd="$(first_cmd stylua "$mason_bin/stylua" "$mason_bin/stylua.exe")"; then
+mason_bin="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin"
+if stylua_cmd="$(first_cmd stylua "$mason_bin/stylua")"; then
     pass "Stylua (optional): $(command_version "$stylua_cmd")"
 else
     warn "Stylua is optional; Mason installs it for Lua formatting on first Neovim launch"
@@ -148,11 +118,10 @@ fi
 # $1 is a symlink target, pass the link's own directory so relative targets --
 # which are relative to the link, not the caller's cwd -- resolve correctly.
 normalized_path() {
-    local path dir base anchor
-    path="$(winpath "$1")"
+    local path="$1" dir base anchor
     anchor="${2:-$PWD}"
     case "$path" in
-        /*|[A-Za-z]:/*) ;;
+        /*) ;;
         *)
             dir="$(dirname "$path")"; base="$(basename "$path")"
             path="$(cd "$anchor" 2>/dev/null && cd "$dir" 2>/dev/null && printf '%s/%s' "$PWD" "$base")" || : ;;
@@ -178,18 +147,13 @@ check_link() {
 
 check_link "$DOTFILES_PATH/shellenv" "$HOME/.shellenv"
 check_link "$DOTFILES_PATH/bashrc" "$HOME/.bashrc"
-check_link "$DOTFILES_PATH/bashrc_linux" "$HOME/.bashrc_linux"
-check_link "$DOTFILES_PATH/bashrc_macos" "$HOME/.bashrc_macos"
-check_link "$DOTFILES_PATH/bashrc_windows" "$HOME/.bashrc_windows"
 check_link "$DOTFILES_PATH/bash_profile" "$HOME/.bash_profile"
-check_link "$DOTFILES_PATH/nvim" "$(nvim_config_dir)"
-check_link "$DOTFILES_PATH/wezterm" "$(wezterm_config_dir)"
-if [ "$SYSTEM_OS" = Linux ]; then
-    if . "$DOTFILES_PATH/linux_desktop_links.sh"; then
-        for_each_linux_desktop_link check_link
-    else
-        fail "Could not load $DOTFILES_PATH/linux_desktop_links.sh."
-    fi
+check_link "$DOTFILES_PATH/nvim" "$config_dir/nvim"
+check_link "$DOTFILES_PATH/wezterm" "$config_dir/wezterm"
+if . "$DOTFILES_PATH/desktop_links.sh"; then
+    for_each_desktop_link check_link
+else
+    fail "Could not load $DOTFILES_PATH/desktop_links.sh."
 fi
 check_link "$DOTFILES_PATH/bash_aliases" "$HOME/.bash_aliases"
 check_link "$DOTFILES_PATH/gitconfig" "$HOME/.gitconfig"
@@ -220,7 +184,6 @@ for source in "$DOTFILES_PATH/jai/"*; do
 done
 
 activate="$HOME/py313/bin/activate"
-[ "$SYSTEM_OS" = Windows ] && activate="$HOME/py313/Scripts/activate"
 if [ -f "$activate" ]; then pass "Optional Python 3.13 environment: $activate"
 else warn "$activate is absent; run init.sh with uv available to create it"; fi
 

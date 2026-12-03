@@ -3,11 +3,7 @@
 # for examples
 #
 
-# Detect OS (sets SYSTEM_OS) and load shared helpers (have_cmd, winpath,
-# path_prepend) — see shellenv. The rest of this file depends on those helpers,
-# so a missing ~/.shellenv (dotfiles not installed yet, or a broken symlink)
-# must fail loudly here rather than degrade into a pile of "command not found"
-# errors further down. bashrc is sourced, so `return` just stops this file.
+# Load the shell helpers shared with init.sh and doctor.sh.
 if [ -f "$HOME/.shellenv" ]; then
     . "$HOME/.shellenv"
 else
@@ -17,8 +13,8 @@ else
 fi
 
 # Pull in the system-wide bashrc where the distro keeps one at this path
-# (Fedora/RHEL family, macOS). There it's what runs /etc/profile.d/*.sh for
-# non-login interactive shells -- e.g. the Homebrew shellenv and terminal cwd
+# (Fedora/RHEL family). There it's what runs /etc/profile.d/*.sh for
+# non-login interactive shells -- e.g. the Linuxbrew shellenv and terminal cwd
 # tracking -- which a bare ~/.bashrc (like a WezTerm pane) would otherwise miss.
 # Mirrors the stock Fedora ~/.bashrc. Debian keeps its system file at
 # /etc/bash.bashrc (auto-sourced by interactive bash), so the -f test correctly
@@ -28,14 +24,7 @@ if [ -f /etc/bashrc ]; then
     . /etc/bashrc
 fi
 
-# Source platform-specific config so OS-only code stays out of this shared
-# bashrc. Each platform has its own ~/.bashrc_<os> file, named by the lowercased
-# SYSTEM_OS (the same convention init.sh uses for init_<os>.sh). Done early
-# (before the interactive guard below) so things like the Windows HOME fix
-# always run; a missing file (e.g. SYSTEM_OS=Unknown) is skipped by the -f test.
-os_rc="$HOME/.bashrc_$(printf '%s' "$SYSTEM_OS" | tr '[:upper:]' '[:lower:]')"
-[ -f "$os_rc" ] && . "$os_rc"
-unset os_rc
+alias ls='ls --color=auto'
 
 # If not running interactively, don't do anything
 case $- in
@@ -86,9 +75,6 @@ if ! shopt -oq posix; then
     . /usr/share/bash-completion/bash_completion
   elif [ -f /etc/bash_completion ]; then
     . /etc/bash_completion
-  elif [ -f /opt/homebrew/etc/profile.d/bash_completion.sh ]; then
-    # macOS Homebrew support
-    . /opt/homebrew/etc/profile.d/bash_completion.sh
   fi
 fi
 
@@ -100,14 +86,13 @@ for ed in nvim vim vi; do
     break
   fi
 done
-unset ed  # don't leak the loop temporary (cf. os_rc above)
+unset ed
 
 # WezTerm shell integration. Emits OSC 7 (the current working directory) on every
 # prompt -- plus OSC 133 semantic zones and user vars -- so WezTerm opens new
 # splits/tabs in the *current* pane's directory instead of $HOME. The splits
 # already spawn in CurrentPaneDomain, but that only inherits the cwd if the shell
-# reports it; the distro's own emitter (vte.sh / systemd) isn't present on every
-# platform and gets dropped once starship owns the prompt, so use WezTerm's own
+# reports it. Starship replaces the distro prompt hook, so use WezTerm's own
 # script. Vendored verbatim under wezterm/ (see README -> WezTerm for how to
 # refresh it); its OSC sequences are terminal-agnostic and ignored elsewhere, so
 # sourcing it unconditionally is safe. Source it BEFORE starship: it pulls in
@@ -160,7 +145,7 @@ if have_cmd fzf; then
     # invocations via FZF_DEFAULT_COMMAND): faster than fzf's default find-based
     # walk and it honors .gitignore. Same fd/fdfind binary-name split used
     # elsewhere for this tool (Debian/Ubuntu package it as fdfind; Fedora and
-    # Homebrew as fd) -- falls back to fzf's own built-in walker when neither is
+    # Linuxbrew as fd) -- falls back to fzf's own built-in walker when neither is
     # on PATH.
     for fzf_fd_cmd in fd fdfind; do
         if have_cmd "$fzf_fd_cmd"; then
@@ -182,12 +167,9 @@ if have_cmd fzf; then
     # Modern fzf (>= 0.48) generates its own key-bindings/completion via a
     # single `fzf --bash` call. Older builds (and some distro/doc packages)
     # only ship the two shell snippets on disk, so fall back to sourcing the
-    # first copy found. This file is shared across platforms, so no
-    # hard-coded Homebrew prefix: probe the common package locations, then
-    # `brew --prefix` when brew itself is on PATH (covers macOS and
-    # Linuxbrew/Aurora). `fzf --bash` prints nothing on a version too old to
-    # support the flag, so check for output rather than trusting eval's own
-    # exit status (eval of an empty string is trivially successful).
+    # first copy found in common distro paths or under the Linuxbrew prefix.
+    # Check for output: old versions can print nothing for an unsupported flag,
+    # and eval of an empty string succeeds.
     fzf_bash_snippet="$(fzf --bash 2>/dev/null)"
     if [ -n "$fzf_bash_snippet" ]; then
         eval "$fzf_bash_snippet"

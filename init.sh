@@ -1,19 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
+if [[ $OSTYPE != linux* ]]; then
+    echo "init.sh: these dotfiles require Linux." >&2
+    exit 1
+fi
+
 DOTFILES_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Detect OS + load shared helpers from the same file bashrc uses, so the
-# installer and shell agree. Source the repo copy: ~/.shellenv may not exist yet.
 . "$DOTFILES_PATH/shellenv"
+. "$DOTFILES_PATH/desktop_links.sh"
 
-# Windows-form (C:/...) paths so each symlink's link and target are native paths
-# nvim.exe etc. can follow (not MSYS /c/...). pwd gives /c/... and bashrc
-# normalizes HOME to C:/..., so without this the two halves disagree. No-op off
-# Windows.
-DOTFILES_PATH="$(winpath "$DOTFILES_PATH")"
-export HOME="$(winpath "$HOME")"
-
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 BACKUP_DIR="$HOME/dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
 
 # Back up any existing file, then symlink ours in its place.
@@ -27,11 +25,7 @@ setup_symlink() {
     fi
 
     if [ -e "$dest_file" ] || [ -L "$dest_file" ]; then
-        # Already correct? Compare in winpath form: on Windows `ln -s` gets the
-        # C:/ target but readlink reports /c/, so a raw compare never matches and
-        # we'd recreate every run. No-op on Unix, where both sides agree.
-        if [ -L "$dest_file" ] && \
-           [ "$(winpath "$(readlink "$dest_file")")" = "$(winpath "$src_file")" ]; then
+        if [ -L "$dest_file" ] && [ "$(readlink "$dest_file")" = "$src_file" ]; then
             echo "Symlink already correct for $dest_file"
             return 0
         fi
@@ -57,46 +51,15 @@ migrate_local_file() {
     fi
 }
 
-# Neovim's config dir: $XDG_CONFIG_HOME/nvim if set, else ~/AppData/Local/nvim on
-# Windows (%LOCALAPPDATA%), ~/.config/nvim elsewhere.
-nvim_config_dir() {
-    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
-        printf '%s/nvim' "$(printf '%s' "$XDG_CONFIG_HOME" | tr '\134' '/')"
-    elif [ "$SYSTEM_OS" = "Windows" ]; then
-        local base="${LOCALAPPDATA:-$HOME/AppData/Local}"
-        printf '%s/nvim' "$(printf '%s' "$base" | tr '\134' '/')"
-    else
-        printf '%s/nvim' "$HOME/.config"
-    fi
-}
-
-# WezTerm's config dir: $XDG_CONFIG_HOME/wezterm if set, else ~/.config/wezterm on
-# every platform -- unlike Neovim it does NOT use AppData on Windows.
-wezterm_config_dir() {
-    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
-        printf '%s/wezterm' "$(printf '%s' "$XDG_CONFIG_HOME" | tr '\134' '/')"
-    else
-        printf '%s/wezterm' "$HOME/.config"
-    fi
-}
-
 setup_dotfiles() {
     echo "Setting up dotfiles"
 
     setup_symlink "$DOTFILES_PATH/shellenv" "$HOME/.shellenv"
-    # Migration: os_env was renamed to shellenv -- drop the dangling ~/.os_env
-    # symlink older installs left (only if a symlink, never a real file).
-    if [ -L "$HOME/.os_env" ]; then
-        rm -f "$HOME/.os_env"
-    fi
     migrate_local_file "$HOME/.bashrc_local" "$HOME/.bashrc.local"
     setup_symlink "$DOTFILES_PATH/bashrc" "$HOME/.bashrc"
-    setup_symlink "$DOTFILES_PATH/bashrc_linux" "$HOME/.bashrc_linux"
-    setup_symlink "$DOTFILES_PATH/bashrc_macos" "$HOME/.bashrc_macos"
-    setup_symlink "$DOTFILES_PATH/bashrc_windows" "$HOME/.bashrc_windows"
     setup_symlink "$DOTFILES_PATH/bash_profile" "$HOME/.bash_profile"
-    setup_symlink "$DOTFILES_PATH/nvim" "$(nvim_config_dir)"
-    setup_symlink "$DOTFILES_PATH/wezterm" "$(wezterm_config_dir)"
+    setup_symlink "$DOTFILES_PATH/nvim" "$config_dir/nvim"
+    setup_symlink "$DOTFILES_PATH/wezterm" "$config_dir/wezterm"
     setup_symlink "$DOTFILES_PATH/bash_aliases" "$HOME/.bash_aliases"
     setup_symlink "$DOTFILES_PATH/gitconfig" "$HOME/.gitconfig"
 
@@ -148,7 +111,7 @@ migrate_codex_base_config() {
     local legacy="$DOTFILES_PATH/codex/config.toml"
 
     if [ -L "$config" ] && \
-       [ "$(winpath "$(readlink "$config")")" = "$(winpath "$legacy")" ]; then
+       [ "$(readlink "$config")" = "$legacy" ]; then
         echo "Removing legacy Codex config symlink $config"
         rm -f "$config"
     fi
@@ -161,7 +124,7 @@ migrate_codex_profile() {
     local temp
 
     if [ -L "$profile" ] && \
-       [ "$(winpath "$(readlink "$profile")")" = "$(winpath "$legacy")" ]; then
+       [ "$(readlink "$profile")" = "$legacy" ]; then
         if [ -f "$profile" ]; then
             echo "Keeping Codex profile settings in $profile"
             temp="$(mktemp "$profile.XXXXXX")"
@@ -186,8 +149,7 @@ setup_codex() {
     echo "Successfully set up Codex config"
 }
 
-# Warn to stderr with a uniform prefix. Used by setup_pyenv, setup_completions,
-# and the sourced init_<os>.sh hooks (defined before they're sourced below).
+# Warn to stderr with a uniform prefix.
 warn() {
     echo "Warning: $*" >&2
 }
@@ -203,9 +165,7 @@ ensure_tools_on_path() {
 }
 
 setup_pyenv() {
-    # uv's activate script is under Scripts/ on Windows, bin/ on Unix.
     local activate="$HOME/py313/bin/activate"
-    [ "$SYSTEM_OS" = "Windows" ] && activate="$HOME/py313/Scripts/activate"
 
     if [ -e "$activate" ]; then
         echo "Virtual env already set up"
@@ -263,18 +223,23 @@ setup_completions() {
     echo "Completions written to $dir"
 }
 
-# Per-OS extra setup hook. Default no-op; a present init_<os>.sh may override it.
-# Runs as a step below.
-setup_os() {
-    :
+setup_desktop_link() {
+    local source="$1" destination="$2" backup_subdir="$3"
+    BACKUP_DIR="$BACKUP_DIR${backup_subdir:+/$backup_subdir}" setup_symlink "$source" "$destination"
 }
 
-# Source per-OS overrides (setup_os, env like MSYS) after the defaults so they can
-# override, but before the steps run. Repo copy: ~/.* symlinks may not exist yet.
-os_init="$DOTFILES_PATH/init_$(printf '%s' "$SYSTEM_OS" | tr '[:upper:]' '[:lower:]').sh"
-if [ -f "$os_init" ]; then
-    . "$os_init"
-fi
+setup_desktop() {
+    local sway_dir="$config_dir/sway"
+    local local_conf="$sway_dir/config.local"
+
+    migrate_local_file "$sway_dir/local.conf" "$local_conf"
+    for_each_desktop_link setup_desktop_link
+
+    if [ ! -e "$local_conf" ] && [ ! -L "$local_conf" ]; then
+        echo "Copying Sway local config template to $local_conf"
+        cp -nT -- "$DOTFILES_PATH/sway/config.local.example" "$local_conf"
+    fi
+}
 
 setup_dotfiles
 setup_agent "Claude" claude                  "$HOME/.claude"                 CLAUDE.md
@@ -286,7 +251,7 @@ setup_agent "Agy"    gemini/antigravity-cli  "$HOME/.gemini/antigravity-cli" AGE
 # there too (vestigial but harmless); this separate symlink is what Antigravity
 # actually loads.
 setup_symlink "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.gemini/GEMINI.md"
-setup_os
+setup_desktop
 ensure_tools_on_path
 setup_pyenv
 setup_completions

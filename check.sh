@@ -61,7 +61,7 @@ check_shell() {
 	local file failed=0
 	while IFS= read -r file; do
 		case $file in
-			*.sh | bashrc | bashrc_* | bash_aliases | bash_profile | shellenv)
+			*.sh | bashrc | bash_aliases | bash_profile | shellenv)
 				if ! bash -n "$file"; then
 					printf '      invalid shell syntax: %s\n' "$file"
 					failed=1

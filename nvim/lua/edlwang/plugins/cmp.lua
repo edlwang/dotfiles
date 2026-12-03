@@ -8,8 +8,8 @@ return {
 				"L3MON4D3/LuaSnip",
 				build = (function()
 					-- install_jsregexp gives snippets regex support, but needs
-					-- `make` and isn't supported on most Windows setups; skip it there.
-					if vim.fn.has("win32") == 1 or vim.fn.executable("make") == 0 then
+					-- `make`.
+					if vim.fn.executable("make") == 0 then
 						return
 					end
 					return "make install_jsregexp"

@@ -36,12 +36,9 @@ BLUE=$'\033[34m'; MAGENTA=$'\033[35m'
 
 # Render a rate-limit reset as "<countdown> (<clock>)" from a Unix epoch, e.g.
 # "2h14m (3:40pm)"; the clock gains a weekday once the reset is a day or more out
-# ("3d5h (Wed 5:40am)"). Cross-platform date: GNU takes `-d @<epoch>` with the
-# `%-I`/`%P` (no-pad hour, lowercase am/pm) extensions; BSD/macOS takes `-r
-# <epoch>` and only the padded `%I`/`%p`. Falls back to countdown-only if neither
-# date form parses.
+# ("3d5h (Wed 5:40am)"). Falls back to the countdown if date cannot format the clock.
 fmt_reset() {
-    local epoch=$1 now delta d h m cd dfmt bfmt clock
+    local epoch=$1 now delta d h m cd dfmt clock
     now=$(date +%s)
     delta=$(( epoch - now )); (( delta < 0 )) && delta=0
     d=$(( delta / 86400 )); h=$(( delta % 86400 / 3600 )); m=$(( delta % 3600 / 60 ))
@@ -49,11 +46,10 @@ fmt_reset() {
     elif (( h > 0 )); then cd="${h}h${m}m"
     else                   cd="${m}m"
     fi
-    if (( delta >= 86400 )); then dfmt='%a %-I:%M%P'; bfmt='%a %I:%M%p'
-    else                          dfmt='%-I:%M%P';    bfmt='%I:%M%p'
+    if (( delta >= 86400 )); then dfmt='%a %-I:%M%P'
+    else                          dfmt='%-I:%M%P'
     fi
     clock=$(date -d "@$epoch" +"$dfmt" 2>/dev/null) \
-        || clock=$(date -r "$epoch" +"$bfmt" 2>/dev/null) \
         || clock=""
     if [ -n "$clock" ]; then printf '%s (%s)' "$cd" "$clock"; else printf '%s' "$cd"; fi
 }

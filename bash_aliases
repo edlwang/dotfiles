@@ -1,6 +1,3 @@
-# OS-specific aliases (e.g. ls) live in the per-platform
-# ~/.bashrc_<os> files, sourced by bashrc.
-
 # bashrc
 alias sbrc="source ~/.bashrc"
 alias ebrc='$EDITOR ~/.bashrc'
@@ -85,24 +82,18 @@ jaicl() { _jai claude "$@"; }
 jaico() { _jaico "$@"; }
 jaiag() { _jai agy "$@"; }
 
-# Activate a Python virtualenv: `svenv` uses ./.venv, `svenv <path>` uses
-# <path>. Probes both the Unix (bin/activate) and Windows/MSYS
-# (Scripts/activate) layouts. Returns non-zero (without exiting the shell) when
-# neither exists.
+# Activate a Python virtualenv: svenv uses ./.venv, svenv <path> uses <path>.
 svenv() {
-    local venv="${1:-.venv}"
-    local activate
-    for activate in "$venv/bin/activate" "$venv/Scripts/activate"; do
-        if [[ -f "$activate" ]]; then
-            source "$activate"
-            return
-        fi
-    done
-    echo "svenv: no activate script under $venv (bin/ or Scripts/)" >&2
-    return 1
+    local activate="${1:-.venv}/bin/activate"
+    if [[ -f "$activate" ]]; then
+        source "$activate"
+    else
+        echo "svenv: no activate script at $activate" >&2
+        return 1
+    fi
 }
 
-# Activate the ~/py313 uv venv created by init.sh (svenv probes bin/ and Scripts/).
+# Activate the ~/py313 uv venv created by init.sh.
 alias pyenv='svenv ~/py313'
 
 # cd using pushd, popd goes back, vdirs lists the stack. pushd always needs a
