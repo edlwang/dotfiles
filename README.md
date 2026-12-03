@@ -537,12 +537,13 @@ configured reload binding).
   skipping that binding. The whole block is a no-op, and startup stays quiet,
   when `fzf` isn't installed.
 - **`PATH` additions go through `path_prepend`** (from `shellenv`): it moves an
-  existing dir to the front, dropping any earlier occurrence. `bashrc` calls it
-  last — after the tool-env scripts (`~/.local/bin/env`, `~/.cargo/env`) — so the
-  last call wins and re-sourcing is idempotent; `~/.local/bin` is prepended last
-  for top priority. `init.sh`'s `ensure_tools_on_path` calls it before
-  `setup_pyenv`/`setup_completions` so a `uv` you installed to `~/.local/bin` is
-  found this run.
+  existing dir to the front, dropping any earlier occurrence. `bashrc` loads
+  the tool environments (`~/.local/bin/env`, `~/.cargo/env`), then puts
+  `~/.local/bin` ahead of `~/.pixi/bin` before looking up applications. It
+  reapplies that order after loading shell integrations and aliases so repeated
+  sourcing keeps the same priorities. `init.sh`'s `ensure_tools_on_path` calls
+  it before `setup_pyenv`/`setup_completions` so a `uv` you installed to
+  `~/.local/bin` is found this run.
 - `cd` is overridden to use `pushd` (a directory stack); `vdirs` lists it
   newest-first, capped to the top 10 so a long-lived stack stays readable
   (`vdirs N` for the top N, `vdirs all` for the whole stack).

@@ -43,6 +43,18 @@ case $- in
       *) return;;
 esac
 
+# Load tool environments before checking for applications.
+if [ -f "$HOME/.local/bin/env" ]; then
+    . "$HOME/.local/bin/env"
+fi
+if [ -f "$HOME/.cargo/env" ]; then
+    . "$HOME/.cargo/env"
+fi
+
+# Prefer user-installed tools during interactive startup.
+path_prepend "$HOME/.pixi/bin"
+path_prepend "$HOME/.local/bin"
+
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
 HISTCONTROL=ignoreboth
@@ -80,11 +92,6 @@ if ! shopt -oq posix; then
   fi
 fi
 
-
-# Load environment variables
-if [ -f "$HOME/.local/bin/env" ]; then
-    . "$HOME/.local/bin/env"
-fi
 
 # Set editor to the first one available, preferring nvim.
 for ed in nvim vim vi; do
@@ -212,14 +219,7 @@ if [ -f "$HOME/.bash_aliases" ]; then
     . "$HOME/.bash_aliases"
 fi
 
-# Load Rust/cargo environment if installed
-if [ -f "$HOME/.cargo/env" ]; then
-    . "$HOME/.cargo/env"
-fi
-
-# PATH priorities, asserted last so they win over the tool-env scripts above
-# (uv's ~/.local/bin/env, ~/.cargo/env). path_prepend (from shellenv) moves a dir
-# to the front if it exists, so the last call wins and re-sourcing is idempotent.
+# Restore PATH priorities after loading shell integrations and aliases.
 path_prepend "$HOME/.pixi/bin"
 path_prepend "$HOME/.local/bin"   # last call = highest priority
 
