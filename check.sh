@@ -58,6 +58,8 @@ tracked_files() {
 }
 
 check_shell() {
+	run_quiet "POSIX profile syntax" sh -n profile
+	run_quiet "POSIX shell helper syntax" sh -n shellenv
 	local file failed=0
 	while IFS= read -r file; do
 		case $file in

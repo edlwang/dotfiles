@@ -3,8 +3,19 @@
 # for examples
 #
 
-# Load the shell helpers shared with init.sh and doctor.sh.
-if [ -f "$HOME/.shellenv" ]; then
+# Keep Fedora's system setup for non-login shells, including remote commands
+# that Bash starts through sshd. /etc/bashrc handles its own double sourcing.
+if [ -r /etc/bashrc ]; then
+    . /etc/bashrc
+fi
+
+case $- in
+    *i*) ;;
+    *) return ;;
+esac
+
+# Load the command lookup helper shared with setup and doctor.
+if [ -r "$HOME/.shellenv" ]; then
     . "$HOME/.shellenv"
 else
     echo "bashrc: ~/.shellenv missing or broken; run the dotfiles init.sh." \
@@ -12,37 +23,7 @@ else
     return
 fi
 
-# Pull in the system-wide bashrc where the distro keeps one at this path
-# (Fedora/RHEL family). There it's what runs /etc/profile.d/*.sh for
-# non-login interactive shells -- e.g. the Linuxbrew shellenv and terminal cwd
-# tracking -- which a bare ~/.bashrc (like a WezTerm pane) would otherwise miss.
-# Mirrors the stock Fedora ~/.bashrc. Debian keeps its system file at
-# /etc/bash.bashrc (auto-sourced by interactive bash), so the -f test correctly
-# no-ops there. Sourced before our own settings below so starship's prompt and
-# the HIST*/PATH tweaks further down win.
-if [ -f /etc/bashrc ]; then
-    . /etc/bashrc
-fi
-
 alias ls='ls --color=auto'
-
-# If not running interactively, don't do anything
-case $- in
-    *i*) ;;
-      *) return;;
-esac
-
-# Load tool environments before checking for applications.
-if [ -f "$HOME/.local/bin/env" ]; then
-    . "$HOME/.local/bin/env"
-fi
-if [ -f "$HOME/.cargo/env" ]; then
-    . "$HOME/.cargo/env"
-fi
-
-# Prefer user-installed tools during interactive startup.
-path_prepend "$HOME/.pixi/bin"
-path_prepend "$HOME/.local/bin"
 
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
@@ -176,10 +157,6 @@ unset fzf_bash_snippet
 if [ -f "$HOME/.bash_aliases" ]; then
     . "$HOME/.bash_aliases"
 fi
-
-# Restore PATH priorities after loading shell integrations and aliases.
-path_prepend "$HOME/.pixi/bin"
-path_prepend "$HOME/.local/bin"   # last call = highest priority
 
 # Source the per-machine shell override last.
 if [ -f "$HOME/.bashrc.local" ]; then

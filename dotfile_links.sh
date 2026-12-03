@@ -16,6 +16,7 @@ for_each_dotfile_link() {
         "$callback" "$DOTFILES_PATH/$source" "$destination" "$backup_subdir"
     done 3<<'LINKS'
 shellenv|~/.shellenv|
+profile|~/.profile|
 bashrc|~/.bashrc|
 bash_profile|~/.bash_profile|
 nvim|nvim|

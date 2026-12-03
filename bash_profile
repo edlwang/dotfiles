@@ -1,5 +1,8 @@
-# Login shells read ~/.bash_profile instead of ~/.bashrc; source ~/.bashrc here
-# so login and non-login shells load the same interactive config.
-if [ -f "$HOME/.bashrc" ]; then
+# Bash reads this file for login shells.
+if [ -r "$HOME/.profile" ]; then
+    . "$HOME/.profile"
+fi
+
+if [ -r "$HOME/.bashrc" ]; then
     . "$HOME/.bashrc"
 fi
