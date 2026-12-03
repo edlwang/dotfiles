@@ -28,5 +28,8 @@ gemini/antigravity-cli/*
 !gemini/antigravity-cli/skills/
 !gemini/antigravity-cli/skills/**
 
+# Per-machine overrides
+*.local
+
 # Temporary Files
 tmp/

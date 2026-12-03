@@ -26,12 +26,12 @@ set $menu fuzzel
 
 set $lock_command swaylock -f
 
-# local variables need to be set in local.conf
+# Set per-machine variables in config.local.
 set $latitude LOCAL
 set $longitude LOCAL
 
 # Sway strips the outer quotes before expanding the path.
-include '"${XDG_CONFIG_HOME:-$HOME/.config}/sway/local.conf"'
+include '"${XDG_CONFIG_HOME:-$HOME/.config}/sway/config.local"'
 
 ### Output configuration
 # List outputs with: swaymsg -t get_outputs

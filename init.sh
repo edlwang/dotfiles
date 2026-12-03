@@ -46,6 +46,17 @@ setup_symlink() {
     ln -s "$src_file" "$dest_file"
 }
 
+# Rename a user-owned override only when its new path is free.
+migrate_local_file() {
+    local old_file="$1" new_file="$2"
+
+    if { [ -f "$old_file" ] || [ -L "$old_file" ]; } &&
+       [ ! -e "$new_file" ] && [ ! -L "$new_file" ]; then
+        echo "Moving $old_file to $new_file"
+        mv -n -- "$old_file" "$new_file"
+    fi
+}
+
 # Neovim's config dir: $XDG_CONFIG_HOME/nvim if set, else ~/AppData/Local/nvim on
 # Windows (%LOCALAPPDATA%), ~/.config/nvim elsewhere.
 nvim_config_dir() {
@@ -78,6 +89,7 @@ setup_dotfiles() {
     if [ -L "$HOME/.os_env" ]; then
         rm -f "$HOME/.os_env"
     fi
+    migrate_local_file "$HOME/.bashrc_local" "$HOME/.bashrc.local"
     setup_symlink "$DOTFILES_PATH/bashrc" "$HOME/.bashrc"
     setup_symlink "$DOTFILES_PATH/bashrc_linux" "$HOME/.bashrc_linux"
     setup_symlink "$DOTFILES_PATH/bashrc_macos" "$HOME/.bashrc_macos"

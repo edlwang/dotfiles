@@ -8,12 +8,14 @@ setup_linux_desktop_link() {
 }
 
 setup_os() {
-    local local_conf="${XDG_CONFIG_HOME:-$HOME/.config}/sway/local.conf"
+    local sway_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sway"
+    local local_conf="$sway_dir/config.local"
 
+    migrate_local_file "$sway_dir/local.conf" "$local_conf"
     for_each_linux_desktop_link setup_linux_desktop_link
 
     if [ ! -e "$local_conf" ] && [ ! -L "$local_conf" ]; then
         echo "Copying Sway local config template to $local_conf"
-        cp -nT -- "$DOTFILES_PATH/sway/local.conf.example" "$local_conf"
+        cp -nT -- "$DOTFILES_PATH/sway/config.local.example" "$local_conf"
     fi
 }

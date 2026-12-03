@@ -223,7 +223,7 @@ fi
 path_prepend "$HOME/.pixi/bin"
 path_prepend "$HOME/.local/bin"   # last call = highest priority
 
-# Source local bashrc override (mirrors ~/.gitconfig.local pattern)
-if [ -f "$HOME/.bashrc_local" ]; then
-    . "$HOME/.bashrc_local"
+# Source the per-machine shell override last.
+if [ -f "$HOME/.bashrc.local" ]; then
+    . "$HOME/.bashrc.local"
 fi

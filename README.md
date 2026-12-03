@@ -115,6 +115,7 @@ Quick map of "I want to change X" → where to do it. See
 | Diagnose the environment | `./doctor.sh` (read-only; checks dependencies and exact symlink targets) |
 | Check repository configuration | `./check.sh` (read-only; syntax, prompt parity, whitelists, and isolated app loading) |
 | Add a shell alias | edit `bash_aliases`, then `sbrc` |
+| Add a per-machine shell setting | edit `~/.bashrc.local`, then `sbrc` |
 | Add OS-specific shell behavior | edit `bashrc_<os>` (keep `bashrc`/`bash_aliases` cross-platform) |
 | Add a Neovim plugin | drop `nvim/lua/edlwang/plugins/<name>.lua` returning a lazy.nvim spec |
 | Add a Neovim settings module | create `editor/<name>.lua` + add a `require` in `editor/init.lua` |
@@ -133,6 +134,11 @@ Neovim check loads the core editor modules under `--clean` so lazy.nvim cannot
 bootstrap or update plugins. The checks do not update plugins or tracked files.
 An unavailable optional parser or application is reported as `SKIP`, never as a
 pass; failures still make the command exit nonzero.
+
+Per-machine overrides managed by these dotfiles use the `.local` suffix and
+live beside the installed configs. `init.sh` migrates `~/.bashrc_local` to
+`~/.bashrc.local` and Sway's `local.conf` to `config.local` on Linux. If both
+names exist, setup keeps both files and the application loads the `.local` one.
 
 ## Dependencies
 
@@ -387,10 +393,10 @@ the repository layout. It also links `swaylock/config` and `fuzzel/fuzzel.ini`.
 All these paths are under `${XDG_CONFIG_HOME:-$HOME/.config}`.
 Setup backs up replaced Sway helper scripts under `sway/` and the swaylock config
 under `swaylock/` inside the backup directory.
-If `local.conf` is missing from the Sway config directory, setup copies
-`sway/local.conf.example` there. Replace the placeholders in your copy before
-loading the Sway config. Re-running setup preserves your local file. macOS and
-Windows skip this setup.
+If `config.local` is still missing from the Sway config directory after
+migration, setup copies `sway/config.local.example` there. Replace the
+placeholders in your copy before loading the Sway config. Re-running setup
+preserves your local file. macOS and Windows skip this setup.
 
 Setup also links `fcitx5/conf/waylandim.conf` and backs up any replaced file
 under `fcitx5/conf/` in the backup directory. `PersistentVirtualKeyboard=True`
@@ -404,12 +410,12 @@ because Waybar looks for `config` first. It links `style.css`, `gpu.py`, and
 `nightlight.sh` alongside it. Setup backs up any replaced Waybar files under
 `waybar/` in the backup directory and preserves neighboring files.
 
-Install `wlsunset` and set `$latitude` and `$longitude` in `sway/local.conf`
-to use the night light. Sign out of Sway and back in after running setup so
-Sway starts the helper. Click the Waybar icon to cycle through forced day,
-forced night, and automatic mode. A click requests a refresh after 100 ms
-to give `wlsunset` time to log the new mode. Waybar also checks every two
-seconds and shows when the night light is unavailable.
+Install `wlsunset` and set `$latitude` and `$longitude` in the installed
+`sway/config.local` to use the night light. Sign out of Sway and back in
+after running setup so Sway starts the helper. Click the Waybar icon to
+cycle through forced day, forced night, and automatic mode. A click requests
+a refresh after 100 ms to give `wlsunset` time to log the new mode. Waybar
+also checks every two seconds and shows when the night light is unavailable.
 
 `Mod4+grave` opens the Fuzzel system menu with Lock, Suspend, Logout, Reboot,
 and Power off. `Mod4+Shift+e` opens the logout confirmation directly. For logout,
@@ -475,6 +481,8 @@ configured reload binding).
 - **`bash_profile` just sources `~/.bashrc`** so *login* shells load the same
   config as non-login ones — notably the `bash -l` WezTerm launches on Windows and
   the login shell macOS terminals use by default.
+- **`~/.bashrc.local`** is sourced last in interactive shells. Put per-machine
+  shell settings there.
 - **`bashrc` sources the system-wide `/etc/bashrc`** where the distro keeps one at
   that path (Fedora/RHEL family, macOS). There it's what runs `/etc/profile.d/*.sh`
   for non-login *interactive* shells (the Homebrew/Linuxbrew shellenv, terminal cwd
