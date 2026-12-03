@@ -55,6 +55,7 @@ auto-reloads its config on save.
 ├── bashrc_macos        }  Per-OS shell config, sourced by bashrc
 ├── bashrc_windows      }
 ├── gitconfig           Git config (rewrites GitHub https push URLs to ssh)
+├── ssh/config          OpenSSH client defaults → ~/.ssh/config
 ├── nvim/               Neovim config — the bulk of the repo
 │   ├── init.lua            → require("edlwang")
 │   ├── lazy-lock.json      Plugin lockfile (commit when versions change)
@@ -552,6 +553,15 @@ configured reload binding).
   `init.sh` to refresh them after a tool upgrade.
 - `gitconfig` rewrites `https://github.com/` push URLs to SSH
   (`git@github.com:`).
+
+### SSH client config (`ssh/`)
+
+`init.sh` symlinks `ssh/config` to `~/.ssh/config` and backs up an existing
+config under `~/dotfiles_backup_<timestamp>/ssh/`. `doctor.sh` checks that the
+link points to the repository copy.
+
+Keep host aliases and per-machine settings in `~/.ssh/config.local`. OpenSSH
+reads that optional file before the shared `Host *` defaults.
 
 ### Shared agent instructions (`shared/`)
 

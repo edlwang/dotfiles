@@ -193,6 +193,7 @@ if [ "$SYSTEM_OS" = Linux ]; then
 fi
 check_link "$DOTFILES_PATH/bash_aliases" "$HOME/.bash_aliases"
 check_link "$DOTFILES_PATH/gitconfig" "$HOME/.gitconfig"
+check_link "$DOTFILES_PATH/ssh/config" "$HOME/.ssh/config"
 
 check_tree_links() {
     local source destination
