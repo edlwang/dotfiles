@@ -9,7 +9,7 @@ fi
 DOTFILES_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 . "$DOTFILES_PATH/shellenv"
-. "$DOTFILES_PATH/desktop_links.sh"
+. "$DOTFILES_PATH/dotfile_links.sh"
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 BACKUP_DIR="$HOME/dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
@@ -18,6 +18,8 @@ BACKUP_DIR="$HOME/dotfiles_backup_$(date +%Y%m%d_%H%M%S)"
 setup_symlink() {
     local src_file="$1"
     local dest_file="$2"
+    local backup_subdir="$3"
+    local backup_dir="$BACKUP_DIR${backup_subdir:+/$backup_subdir}"
 
     if [ ! -e "$src_file" ]; then
         echo "Error: $src_file does not exist"
@@ -30,9 +32,9 @@ setup_symlink() {
             return 0
         fi
 
-        echo "Backing up existing $dest_file to $BACKUP_DIR"
-        mkdir -p "$BACKUP_DIR"
-        mv "$dest_file" "$BACKUP_DIR/"
+        echo "Backing up existing $dest_file to $backup_dir"
+        mkdir -p "$backup_dir"
+        mv "$dest_file" "$backup_dir/"
     fi
 
     mkdir -p "$(dirname "$dest_file")"
@@ -49,57 +51,6 @@ migrate_local_file() {
         echo "Moving $old_file to $new_file"
         mv -n -- "$old_file" "$new_file"
     fi
-}
-
-setup_dotfiles() {
-    echo "Setting up dotfiles"
-
-    setup_symlink "$DOTFILES_PATH/shellenv" "$HOME/.shellenv"
-    migrate_local_file "$HOME/.bashrc_local" "$HOME/.bashrc.local"
-    setup_symlink "$DOTFILES_PATH/bashrc" "$HOME/.bashrc"
-    setup_symlink "$DOTFILES_PATH/bash_profile" "$HOME/.bash_profile"
-    setup_symlink "$DOTFILES_PATH/nvim" "$config_dir/nvim"
-    setup_symlink "$DOTFILES_PATH/wezterm" "$config_dir/wezterm"
-    setup_symlink "$DOTFILES_PATH/bash_aliases" "$HOME/.bash_aliases"
-    setup_symlink "$DOTFILES_PATH/gitconfig" "$HOME/.gitconfig"
-
-    mkdir -p -m 700 "$HOME/.ssh"
-    BACKUP_DIR="$BACKUP_DIR/ssh" setup_symlink "$DOTFILES_PATH/ssh/config" "$HOME/.ssh/config"
-
-    # jai(1) config all lives under ~/.jai/. Link each file in jai/ into ~/.jai/,
-    # except jairc which the tool reads as the dotted ~/.jai/.jairc.
-    for src in "$DOTFILES_PATH/jai/"*; do
-        [ -e "$src" ] || continue
-        if [ "$(basename "$src")" = "jairc" ]; then
-            setup_symlink "$src" "$HOME/.jai/.jairc"
-        else
-            setup_symlink "$src" "$HOME/.jai/$(basename "$src")"
-        fi
-    done
-
-    echo "Successfully set up dotfiles"
-}
-
-# Set up one agent's home: <label> <repo-subdir> <dest-dir> <instructions-name>.
-# Symlinks each tracked entry from <repo-subdir>/ into <dest-dir>/. Only config
-# lives in <repo-subdir>/; the rest of <dest-dir> (credentials, history,
-# sessions, jobs -- all runtime state) is left alone. Then links the shared
-# global instructions in under the name that agent expects.
-setup_agent() {
-    local label="$1" repo_subdir="$2" dest_dir="$3" instructions_name="$4"
-
-    echo "Setting up $label config"
-
-    for src in "$DOTFILES_PATH/$repo_subdir/"*; do
-        [ -e "$src" ] || continue
-        setup_symlink "$src" "$dest_dir/$(basename "$src")"
-    done
-
-    # Global instructions are shared across all agents (one source of truth in
-    # shared/); each agent reads them under the name it expects.
-    setup_symlink "$DOTFILES_PATH/shared/agent-instructions.md" "$dest_dir/$instructions_name"
-
-    echo "Successfully set up $label config"
 }
 
 # Older installs linked the tracked codex/config.toml directly over Codex's
@@ -137,16 +88,6 @@ migrate_codex_profile() {
             rm -f "$profile"
         fi
     fi
-}
-
-setup_codex() {
-    echo "Setting up Codex config"
-    migrate_codex_base_config
-    migrate_codex_profile
-    setup_symlink "$DOTFILES_PATH/codex/prompts" "$HOME/.codex/prompts"
-    setup_symlink "$DOTFILES_PATH/codex/rules" "$HOME/.codex/rules"
-    setup_symlink "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.codex/AGENTS.md"
-    echo "Successfully set up Codex config"
 }
 
 # Warn to stderr with a uniform prefix.
@@ -223,17 +164,8 @@ setup_completions() {
     echo "Completions written to $dir"
 }
 
-setup_desktop_link() {
-    local source="$1" destination="$2" backup_subdir="$3"
-    BACKUP_DIR="$BACKUP_DIR${backup_subdir:+/$backup_subdir}" setup_symlink "$source" "$destination"
-}
-
-setup_desktop() {
-    local sway_dir="$config_dir/sway"
-    local local_conf="$sway_dir/config.local"
-
-    migrate_local_file "$sway_dir/local.conf" "$local_conf"
-    for_each_desktop_link setup_desktop_link
+seed_sway_local_config() {
+    local local_conf="$config_dir/sway/config.local"
 
     if [ ! -e "$local_conf" ] && [ ! -L "$local_conf" ]; then
         echo "Copying Sway local config template to $local_conf"
@@ -241,17 +173,16 @@ setup_desktop() {
     fi
 }
 
-setup_dotfiles
-setup_agent "Claude" claude                  "$HOME/.claude"                 CLAUDE.md
-setup_codex
-setup_agent "Agy"    gemini/antigravity-cli  "$HOME/.gemini/antigravity-cli" AGENTS.md
-# Antigravity reads global rules from ~/.gemini/GEMINI.md, not from AGENTS.md
-# inside its app-data dir. The setup_agent call above still symlinks config files
-# (settings.json, skills/) into ~/.gemini/antigravity-cli/ and creates an AGENTS.md
-# there too (vestigial but harmless); this separate symlink is what Antigravity
-# actually loads.
-setup_symlink "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.gemini/GEMINI.md"
-setup_desktop
+migrate_local_file "$HOME/.bashrc_local" "$HOME/.bashrc.local"
+migrate_local_file "$config_dir/sway/local.conf" "$config_dir/sway/config.local"
+migrate_codex_base_config
+migrate_codex_profile
+
+echo "Setting up dotfiles"
+mkdir -p -m 700 "$HOME/.ssh"
+for_each_dotfile_link setup_symlink
+seed_sway_local_config
+
 ensure_tools_on_path
 setup_pyenv
 setup_completions

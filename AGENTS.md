@@ -15,8 +15,8 @@ rules and gotchas an agent needs on top of that documentation.
   by sourcing it (`source ~/.bashrc`) or relaunching Neovim or WezTerm when
   appropriate. Don't claim something works unless you've checked it.
 - **Target Linux.** Keep shell settings in `bashrc`, aliases and shell functions
-  in `bash_aliases`, and setup in `init.sh`. Keep the desktop symlink list in
-  `desktop_links.sh` so setup and doctor use the same paths.
+  in `bash_aliases`, and setup in `init.sh`. Keep all managed symlinks in
+  `dotfile_links.sh` so setup and doctor use the same paths.
 - **Commits:** one focused commit per logical unit, in Conventional Commits
   format (`type(scope): summary`). Diff your changes before committing so the
   message reflects only what landed in the repo. Never `git push` — leave that to
@@ -40,12 +40,11 @@ These are easy to get wrong; the README explains each in full.
   re-fork per-tool copies. Keep it byte-identical-friendly: no tool-specific
   wording, since all three consume the same text. See README → Shared agent
   instructions.
-- **Adding a new *kind* of Claude or Antigravity config** under `claude/` or
-  `gemini/antigravity-cli/` is a two-step: drop the file, then whitelist it in
-  `.gitignore` (`!claude/<name>` / `!gemini/antigravity-cli/<name>`, plus
-  `!claude/<name>/**` / `!gemini/antigravity-cli/<name>/**` for a directory) or git
-  silently ignores it. See README → Claude Code config and README → Antigravity
-  config.
+- **When adding a top-level Claude or Antigravity config**, add its link to
+  `dotfile_links.sh` and whitelist its path in `.gitignore`. Use
+  `!claude/<name>` or `!gemini/antigravity-cli/<name>`, plus a matching
+  `!<path>/**` entry for a directory. See README → Claude Code config and
+  README → Antigravity config.
 - **The `scope`/`scopenext`/`dispatch` prompts are per-tool copies — mirror
   edits across all three.** Each lives as a Claude command (`claude/commands/`),
   a Codex prompt (`codex/prompts/`), and an Antigravity skill

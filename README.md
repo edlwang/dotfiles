@@ -29,6 +29,11 @@ to `~/dotfiles_backup_<timestamp>/`, symlinks the configs into place, and (if `u
 is installed) creates a `~/py313` uv venv. It is **config-only**: it installs no
 tools — provision those yourself (see [Install yourself](#install-yourself)).
 
+`dotfile_links.sh` lists the sources, destinations, and backup subdirectories
+used by both `init.sh` and `doctor.sh`. Add a list entry when a config needs a
+new top-level symlink. Files inside an already-linked directory are available
+through that directory link.
+
 Apply later edits with `source ~/.bashrc` (alias `sbrc`) for `bashrc`/
 `bash_aliases` changes. Neovim changes take effect on next launch; WezTerm
 auto-reloads its config on save.
@@ -40,7 +45,7 @@ auto-reloads its config on save.
 ├── init.sh             Idempotent setup: symlinks dotfiles (config-only)
 ├── doctor.sh           Read-only dependency, version, and symlink diagnostics
 ├── check.sh            Read-only repository configuration smoke checks
-├── desktop_links.sh   Desktop symlink list for setup and doctor
+├── dotfile_links.sh    Managed symlinks for setup and doctor
 ├── shellenv            Command lookup and PATH helpers for bashrc, init.sh, and doctor.sh
 ├── bashrc              Bash configuration
 ├── bash_aliases        Aliases and shell functions
@@ -429,8 +434,7 @@ configured reload binding).
   it sets.
 - **Config directories follow XDG.** Setup and doctor use
   `${XDG_CONFIG_HOME:-$HOME/.config}` for Neovim, WezTerm, and the desktop
-  configs. `desktop_links.sh` lists each managed desktop link and its backup
-  subdirectory.
+  configs.
 - **The prompt comes from starship** (which you install). `bashrc` runs `starship
   init bash` when it's present, else falls back to a simple, portable `PS1`, so the
   shell stays usable without it.
@@ -522,23 +526,13 @@ commits is a guess.
 
 ### Claude Code config (`claude/`)
 
-Default Claude Code config lives in `claude/` (e.g. `settings.json`). `init.sh`'s
-`setup_agent` step symlinks **each top-level entry** of `claude/` into
-`~/.claude/` — it globs the directory, so nothing to edit on the symlink side —
-and leaves the rest of `~/.claude/` (credentials, history, sessions, jobs — all
-runtime state) untouched. Because everything in `claude/` is symlinked, **only
-put config files here**, never runtime state or secrets.
+Default Claude Code config lives in `claude/`. Setup links the entries listed
+in `dotfile_links.sh` into `~/.claude/`. Keep credentials, history, sessions,
+and other runtime files in the local Claude home.
 
-**Git tracking uses a whitelist, decoupled from that glob.** `.gitignore` ignores
-all of `claude/` and re-includes only `settings.json`, `commands/`, and
-`agents/` — a fail-safe so credentials or runtime state can never be
-committed even if copied in. (Global instructions are shared, not tracked here —
-see [Shared agent instructions](#shared-agent-instructions-shared).) The catch: `setup_agent` will symlink *anything*
-you drop in `claude/`, but git **silently ignores** a new config type (e.g.
-an `output-styles/` directory) until you add a matching `!claude/<name>` line —
-plus `!claude/<name>/**` for a directory — to `.gitignore`. So adding a new
-*kind* of config is a two-step: drop the file, then whitelist it. `statusline.sh`
-(below) is one such addition.
+`.gitignore` allows the tracked config types explicitly. To add a top-level
+config, add the file, whitelist it with `!claude/<name>` and, for a directory,
+`!claude/<name>/**`, then add its source and destination to `dotfile_links.sh`.
 
 **Status line.** `claude/settings.json` points `statusLine` at
 `~/.claude/statusline.sh`, a script that reads the [status-line JSON][statusline]
@@ -559,12 +553,10 @@ hand, not byte-identical.
 
 [statusline]: https://code.claude.com/docs/en/statusline
 
-`setup_agent` symlinks each **top-level** entry, so a subdirectory like
-`claude/commands/` becomes a whole-directory symlink (`~/.claude/commands` →
-repo). If a real `~/.claude/commands/` already exists, `setup_symlink` moves it
-to the backup dir and replaces it with the link — so only track directories whose
-contents you fully own in the repo, not ones Claude or plugins also write to at
-runtime.
+The `claude/commands/` entry installs a directory symlink at
+`~/.claude/commands`. Setup first backs up any existing directory at that path.
+Use directory links for config managed in the repository and keep directories
+written by Claude or its plugins in the local Claude home.
 
 ### Codex config (`codex/`)
 
@@ -596,17 +588,13 @@ the same instruction.
 
 ### Antigravity config (`gemini/antigravity-cli/`)
 
-Antigravity CLI config lives in `gemini/antigravity-cli/` and works exactly like
-[`claude/`](#claude-code-config-claude): `init.sh`'s `setup_agent` step globs each
-top-level entry into `~/.gemini/antigravity-cli/` and leaves runtime state
-(credentials, history, sessions, jobs) untouched, and `.gitignore` whitelists only
-config kinds — here `settings.json` and `skills/` (the same two-step gotcha
-applies to adding a new kind: whitelist it with `!gemini/antigravity-cli/<name>`,
-plus `!gemini/antigravity-cli/<name>/**` for a directory, or git silently ignores
-it). Global instructions live at `~/.gemini/GEMINI.md` (a symlink to
-[`shared/agent-instructions.md`](#shared-agent-instructions-shared)), which is
-where Antigravity reads global rules — not the `AGENTS.md` that `setup_agent`
-also creates inside `~/.gemini/antigravity-cli/` (that copy is vestigial).
+Setup links the listed entries from `gemini/antigravity-cli/` into
+`~/.gemini/antigravity-cli/`. To add a top-level config, whitelist it in
+`.gitignore` and add its link to `dotfile_links.sh` as for
+[Claude Code](#claude-code-config-claude). Antigravity reads global rules from
+`~/.gemini/GEMINI.md`, which links to
+[`shared/agent-instructions.md`](#shared-agent-instructions-shared). Setup also
+provides the legacy `AGENTS.md` link in the Antigravity app directory.
 
 `settings.json` carries the theme, default model, and a `permissions.deny` rule
 for `command(git push)` — the direct analog to Claude's `permissions.deny`, since

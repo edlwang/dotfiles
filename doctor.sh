@@ -10,7 +10,6 @@ fi
 
 DOTFILES_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DOTFILES_PATH/shellenv"
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 passes=0 warnings=0 failures=0
 pass() { passes=$((passes + 1)); printf 'PASS: %s\n' "$*"; }
@@ -145,43 +144,11 @@ check_link() {
     else pass "$destination -> $expected"; fi
 }
 
-check_link "$DOTFILES_PATH/shellenv" "$HOME/.shellenv"
-check_link "$DOTFILES_PATH/bashrc" "$HOME/.bashrc"
-check_link "$DOTFILES_PATH/bash_profile" "$HOME/.bash_profile"
-check_link "$DOTFILES_PATH/nvim" "$config_dir/nvim"
-check_link "$DOTFILES_PATH/wezterm" "$config_dir/wezterm"
-if . "$DOTFILES_PATH/desktop_links.sh"; then
-    for_each_desktop_link check_link
+if . "$DOTFILES_PATH/dotfile_links.sh"; then
+    for_each_dotfile_link check_link
 else
-    fail "Could not load $DOTFILES_PATH/desktop_links.sh."
+    fail "Could not load $DOTFILES_PATH/dotfile_links.sh."
 fi
-check_link "$DOTFILES_PATH/bash_aliases" "$HOME/.bash_aliases"
-check_link "$DOTFILES_PATH/gitconfig" "$HOME/.gitconfig"
-check_link "$DOTFILES_PATH/ssh/config" "$HOME/.ssh/config"
-
-check_tree_links() {
-    local source destination
-    for source in "$1/"*; do
-        [ -e "$source" ] || continue
-        destination="$2/$(basename "$source")"
-        check_link "$source" "$destination"
-    done
-}
-
-check_tree_links "$DOTFILES_PATH/claude" "$HOME/.claude"
-check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.claude/CLAUDE.md"
-check_link "$DOTFILES_PATH/codex/prompts" "$HOME/.codex/prompts"
-check_link "$DOTFILES_PATH/codex/rules" "$HOME/.codex/rules"
-check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.codex/AGENTS.md"
-check_tree_links "$DOTFILES_PATH/gemini/antigravity-cli" "$HOME/.gemini/antigravity-cli"
-check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.gemini/antigravity-cli/AGENTS.md"
-check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.gemini/GEMINI.md"
-
-for source in "$DOTFILES_PATH/jai/"*; do
-    [ -e "$source" ] || continue
-    if [ "$(basename "$source")" = jairc ]; then check_link "$source" "$HOME/.jai/.jairc"
-    else check_link "$source" "$HOME/.jai/$(basename "$source")"; fi
-done
 
 activate="$HOME/py313/bin/activate"
 if [ -f "$activate" ]; then pass "Optional Python 3.13 environment: $activate"
