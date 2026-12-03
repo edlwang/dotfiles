@@ -267,6 +267,9 @@ bindsym $mod+Shift+e exec $power_menu logout
 # Utilities menu
 bindsym $mod+F12 exec sh "${XDG_CONFIG_HOME:-$HOME/.config}/sway/utilities-menu.sh"
 
+# Window switcher
+bindsym $mod+Tab exec sh "${XDG_CONFIG_HOME:-$HOME/.config}/sway/window-switcher.sh"
+
 ### Session startup
 
 # wlsunset

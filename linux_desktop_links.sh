@@ -11,9 +11,12 @@ for_each_linux_desktop_link() {
         "$callback" "$DOTFILES_PATH/$source" "$config_dir/$destination" "$backup_subdir"
     done 3<<'LINKS'
 sway/config|sway/config|
+sway/file-finder.sh|sway/file-finder.sh|sway
 sway/keybindings.sh|sway/keybindings.sh|sway
 sway/power-menu.sh|sway/power-menu.sh|sway
+sway/tree-viewer.sh|sway/tree-viewer.sh|sway
 sway/utilities-menu.sh|sway/utilities-menu.sh|sway
+sway/window-switcher.sh|sway/window-switcher.sh|sway
 swaylock/config|swaylock/config|swaylock
 fuzzel/fuzzel.ini|fuzzel/fuzzel.ini|
 nmtui/palette|nmtui/palette|nmtui
