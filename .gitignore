@@ -15,9 +15,8 @@ claude/*
 !claude/agents/
 !claude/agents/**
 
-# Codex: deny-by-default — track only config, never secrets/runtime state
+# Codex: track prompts and rules; keep settings and runtime state local
 codex/*
-!codex/dotfiles.config.toml
 !codex/prompts/
 !codex/prompts/**
 !codex/rules/

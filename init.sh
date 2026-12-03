@@ -142,6 +142,38 @@ migrate_codex_base_config() {
     fi
 }
 
+# Detach the old profile link, preserving any settings still at its target.
+migrate_codex_profile() {
+    local profile="$HOME/.codex/dotfiles.config.toml"
+    local legacy="$DOTFILES_PATH/codex/dotfiles.config.toml"
+    local temp
+
+    if [ -L "$profile" ] && \
+       [ "$(winpath "$(readlink "$profile")")" = "$(winpath "$legacy")" ]; then
+        if [ -f "$profile" ]; then
+            echo "Keeping Codex profile settings in $profile"
+            temp="$(mktemp "$profile.XXXXXX")"
+            if ! cat "$profile" > "$temp" || ! mv -f "$temp" "$profile"; then
+                rm -f "$temp"
+                return 1
+            fi
+        else
+            echo "Removing dangling Codex profile symlink $profile"
+            rm -f "$profile"
+        fi
+    fi
+}
+
+setup_codex() {
+    echo "Setting up Codex config"
+    migrate_codex_base_config
+    migrate_codex_profile
+    setup_symlink "$DOTFILES_PATH/codex/prompts" "$HOME/.codex/prompts"
+    setup_symlink "$DOTFILES_PATH/codex/rules" "$HOME/.codex/rules"
+    setup_symlink "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.codex/AGENTS.md"
+    echo "Successfully set up Codex config"
+}
+
 # Warn to stderr with a uniform prefix. Used by setup_pyenv, setup_completions,
 # and the sourced init_<os>.sh hooks (defined before they're sourced below).
 warn() {
@@ -234,8 +266,7 @@ fi
 
 setup_dotfiles
 setup_agent "Claude" claude                  "$HOME/.claude"                 CLAUDE.md
-migrate_codex_base_config
-setup_agent "Codex"  codex                   "$HOME/.codex"                  AGENTS.md
+setup_codex
 setup_agent "Agy"    gemini/antigravity-cli  "$HOME/.gemini/antigravity-cli" AGENTS.md
 # Antigravity reads global rules from ~/.gemini/GEMINI.md, not from AGENTS.md
 # inside its app-data dir. The setup_agent call above still symlinks config files

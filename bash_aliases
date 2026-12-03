@@ -26,7 +26,7 @@ _jai() {
 
 # Codex has no config-file setting for a default named profile, and it rejects
 # --profile for administrative commands that do not start a runtime. Return
-# success only when the tracked default should be added to this invocation.
+# success only when the local profile should be selected for this invocation.
 _codex_uses_default_profile() {
     local arg
     for arg in "$@"; do
@@ -51,8 +51,8 @@ _codex_uses_default_profile() {
     esac
 }
 
-# Apply the tracked profile to direct host launches when the command supports
-# one; preserve explicit profile choices and unsupported administrative calls.
+# Select the local profile for host launches that support one. Codex uses its
+# base config if the profile file is absent.
 codex() {
     if _codex_uses_default_profile "$@"; then
         command codex --profile dotfiles "$@"

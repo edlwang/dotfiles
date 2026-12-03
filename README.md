@@ -82,8 +82,7 @@ auto-reloads its config on save.
 ├── claude/             Claude Code config → symlinked into ~/.claude
 │   ├── settings.json
 │   └── statusline.sh   Status line script (mirrors the Codex status_line segments)
-├── codex/              Codex config → symlinked into ~/.codex
-│   ├── dotfiles.config.toml  Tracked defaults selected as the `dotfiles` profile
+├── codex/              Codex prompts and rules → symlinked into ~/.codex
 │   ├── prompts/            Custom /prompts:<name> files → ~/.codex/prompts/
 │   └── rules/              Starlark command rules (forbids git push) → ~/.codex/rules/
 ├── gemini/antigravity-cli/  Antigravity config → symlinked into ~/.gemini/antigravity-cli/
@@ -613,8 +612,8 @@ plus `!claude/<name>/**` for a directory — to `.gitignore`. So adding a new
 **Status line.** `claude/settings.json` points `statusLine` at
 `~/.claude/statusline.sh`, a script that reads the [status-line JSON][statusline]
 on stdin and prints a colored single-line bar. It deliberately mirrors the
-segment layout of the Codex `status_line` array in
-[`codex/dotfiles.config.toml`](#codex-config-codex): model-with-reasoning,
+segment layout of the Codex `status_line` array, which users can set in their
+[local Codex TOML](#codex-config-codex). It shows the model with reasoning effort,
 current dir, project name, git branch, context used/remaining, and the 5-hour and
 weekly rate limits. Codex renders those from a built-in declarative segment list;
 Claude Code has no equivalent and only runs a script, so the Codex segments Claude
@@ -638,44 +637,31 @@ runtime.
 
 ### Codex config (`codex/`)
 
-Codex config lives in `codex/` and works exactly like [`claude/`](#claude-code-config-claude):
-`init.sh`'s `setup_agent` step globs each top-level entry into `~/.codex/` and
-leaves runtime state (`config.toml`, `auth.json`, history, sessions) untouched,
-and `.gitignore` whitelists only config kinds. Codex writes project trust and
-other local state into its base `~/.codex/config.toml`, so that file is a regular,
-untracked per-home file rather than a repo symlink. Durable settings live in the
-tracked `dotfiles.config.toml` named profile (`model` selects the exact model and
-`model_reasoning_effort` stands in for `effortLevel`; Codex has no config-file
-command-deny setting, so the "never push" rule lives in `AGENTS.md`) alongside
-`prompts/` (custom `/prompts:<name>` commands, the `commands/` analog). The
-`scope` and `scopenext` prompts recommend both an available exact model ID and a
-reasoning effort; unlike the Claude and Antigravity copies, they intentionally
-avoid a hard-coded model menu that can become stale or differ by account. Its
-`AGENTS.md` is the shared
-[`shared/agent-instructions.md`](#shared-agent-instructions-shared) symlinked in,
-not a Codex-specific file. Since Codex has no `config.toml` command-deny, `git push` is blocked in
-layers: the profile's read-only sandbox stops in-sandbox pushes (network write),
-`rules/no-push.rules` marks `git push` `forbidden` if Codex escalates it outside
-the sandbox (the analog to Claude's `permissions.deny`), and `AGENTS.md` keeps the
-"never push" instruction. These are agent-scoped; add a git hook if you also want
-your own pushes blocked locally.
+`init.sh` installs `prompts/` (custom `/prompts:<name>` commands), `rules/`,
+and the [shared agent instructions](#shared-agent-instructions-shared) into
+`~/.codex/`. Git tracks the prompts and rules in `codex/`. Codex settings such
+as the model, reasoning effort, and status line live in the local
+`~/.codex/config.toml` or the optional local `~/.codex/dotfiles.config.toml`
+profile. Codex also stores project trust and other runtime state in its base
+config. Each home, including the [Codex jail](#sandboxing-ai-agents-with-jai-jai),
+keeps its own TOML settings and login.
 
-Codex has no config-file selector for a default named profile. The `codex` shell
-function and jailed `jaico` launcher in `bash_aliases` therefore add `--profile
-dotfiles` unless the invocation already contains `-p`, `--profile`, or
-`--profile=<name>`. They also leave administrative commands such as `doctor`,
-`login`, and `update` unmodified because the CLI rejects profiles for commands
-that do not start a supported runtime. Use `command codex` to bypass the host
-wrapper, or pass an explicit profile to either launcher. Programs that invoke
-the executable without loading `bash_aliases` must also pass `--profile
-dotfiles` themselves when starting a runtime.
+The `codex` shell function and jailed `jaico` launcher in `bash_aliases` select
+`--profile dotfiles` for runtime commands. Codex uses its base settings when
+that local profile file is absent. An explicit `-p` or `--profile` takes
+precedence, and administrative commands such as `doctor`, `login`, and `update`
+pass through as given. Use `command codex` to launch the executable directly.
 
-Because profile config is shared but base state and auth are per-home, the
-`codex` jail sees the same tracked defaults once `init.sh` runs inside it while
-keeping its own writable `~/.codex/config.toml` and login. See the jail's note
-below on why we deliberately don't expose the real `~/.codex`. During migration,
-`init.sh` removes only the old `~/.codex/config.toml` symlink that targeted the
-retired tracked file; Codex can then create a regular local base config.
+Existing installs can run `init.sh` to turn the old repository profile symlink
+into a regular local file while its target still exists. If updating an older
+checkout where Git will delete the tracked TOML, save a copy of the profile
+before pulling so you can restore it as a local file. Setup also cleans up an
+old profile link whose target is already gone.
+
+The `scope` and `scopenext` prompts recommend an available exact model ID and
+reasoning effort based on the task. `rules/no-push.rules` forbids `git push`
+when Codex checks a command for escalation, and the shared `AGENTS.md` contains
+the same instruction.
 
 ### Antigravity config (`gemini/antigravity-cli/`)
 
@@ -744,11 +730,10 @@ OpenAI Codex, with a persistent home at `~/.jai/codex.home`. `codex.conf` mirror
 `claude.conf` — the same `agents.common` include (`rdir dotfiles` plus
 `~/.local/bin` on `PATH`) — since Codex's
 standalone installer lands the binary in `~/.local/bin` and keeps its package and
-state under `~/.codex`, both inside the jail's own home. Its config comes from the
-version-controlled [`codex/`](#codex-config-codex) dir, symlinked into the jail's
-`~/.codex` when you run `init.sh` inside the jail — so we deliberately do **not**
-`dir .codex`; the real `~/.codex` (and its credentials) is never exposed, and the
-jailed Codex logs in with its own auth. The working directory's `.git` stays
+state under `~/.codex`, both inside the jail's own home. Run `init.sh` inside
+the jail to link the repository's [Codex prompts, rules, and shared
+instructions](#codex-config-codex). The jail uses its own TOML settings and
+credentials under `~/.jai/codex.home/.codex`. The working directory's `.git` stays
 writable (inherited from the read-write cwd, not downgraded), so Codex can commit.
 
 The **`agy` jail** (`agy.jail`) applies the strict-mode recipe to Google

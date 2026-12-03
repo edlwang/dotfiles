@@ -2,9 +2,8 @@
 # Claude Code status line -> symlinked to ~/.claude/statusline.sh by init.sh and
 # wired up via `statusLine` in claude/settings.json.
 #
-# Mirrors the segment layout of the Codex CLI status line (see the `status_line`
-# array in codex/dotfiles.config.toml). Codex renders a rich built-in segment
-# bar; Claude Code has no declarative equivalent and only runs a script, so this
+# Mirrors the segment layout of the Codex CLI status line. Codex renders a
+# built-in segment bar; Claude Code runs a script, so this
 # reproduces every Codex segment that Claude exposes on stdin. Segments Codex
 # lists but Claude does not carry in its status-line JSON -- the live `reasoning`
 # summary, `run-state`, `permissions`, `approval-mode`, and `task-progress` -- are

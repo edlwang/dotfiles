@@ -206,7 +206,8 @@ check_tree_links() {
 
 check_tree_links "$DOTFILES_PATH/claude" "$HOME/.claude"
 check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.claude/CLAUDE.md"
-check_tree_links "$DOTFILES_PATH/codex" "$HOME/.codex"
+check_link "$DOTFILES_PATH/codex/prompts" "$HOME/.codex/prompts"
+check_link "$DOTFILES_PATH/codex/rules" "$HOME/.codex/rules"
 check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.codex/AGENTS.md"
 check_tree_links "$DOTFILES_PATH/gemini/antigravity-cli" "$HOME/.gemini/antigravity-cli"
 check_link "$DOTFILES_PATH/shared/agent-instructions.md" "$HOME/.gemini/antigravity-cli/AGENTS.md"
