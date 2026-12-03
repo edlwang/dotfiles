@@ -1,7 +1,7 @@
 # Read `man 5 sway` for a complete reference.
 # packages: wezterm, fuzzel, swayidle, swaylock, playerctl, pactl,
 # brightnessctl, grimshot, wlsunset, systemctl, waybar, NetworkManager-tui,
-# SwayNotificationCenter, pavucontrol, blueman
+# SwayNotificationCenter, pavucontrol, blueman, cliphist
 
 # other de components
 # thunar, thunar-archive-plugin, file-roller, imv, mpv, mpv-mpris, mousepad
@@ -329,6 +329,13 @@ exec ~/.local/bin/xembsni
 
 #fcitx5
 exec fcitx5 -d 
+
+# cliphist
+# Clipboard history
+exec wl-paste --type text --watch cliphist store
+exec wl-paste --type image --watch cliphist store
+
+bindsym $mod+Ctrl+v exec cliphist list | fuzzel --dmenu --with-nth 2 | cliphist decode | wl-copy
 
 ### Appearance
 
