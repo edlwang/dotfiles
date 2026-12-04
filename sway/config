@@ -272,7 +272,7 @@ bindsym $mod+Tab exec sh "${XDG_CONFIG_HOME:-$HOME/.config}/sway/window-switcher
 
 # Application shortcuts
 bindsym $mod+Mod1+b exec flatpak run io.gitlab.librewolf-community
-bindsym $mod+Mod1+k exec flatpak run org.keepassxc.KeePassXC
+bindsym $mod+Mod1+k exec keepassxc || flatpak run org.keepassxc.KeePassXC
 
 ### Session startup
 
