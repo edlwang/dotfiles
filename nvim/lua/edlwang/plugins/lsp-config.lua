@@ -55,8 +55,7 @@ return {
 				-- references; clear them when it moves or the server detaches.
 				local client = vim.lsp.get_client_by_id(event.data.client_id)
 				if client and client.server_capabilities.documentHighlightProvider then
-					local highlight_augroup =
-						vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+					local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
 					vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 						buffer = event.buf,
 						group = highlight_augroup,
@@ -96,7 +95,21 @@ return {
 		-- lspconfig defaults; available keys include cmd, filetypes, capabilities
 		-- and settings (see `:help lspconfig-all`).
 		local servers = {
-			pyright = {},
+			pyright = {
+				before_init = function(_, config)
+					if not config.root_dir then
+						return
+					end
+
+					local python = vim.fs.joinpath(config.root_dir, ".venv", "bin", "python")
+
+					if vim.fn.executable(python) == 1 then
+						config.settings = config.settings or {}
+						config.settings.python = config.settings.python or {}
+						config.settings.python.pythonPath = python
+					end
+				end,
+			},
 			jsonls = {},
 			rust_analyzer = {},
 			html = {},
