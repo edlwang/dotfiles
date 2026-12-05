@@ -101,6 +101,7 @@ return {
 		-- and settings (see `:help lspconfig-all`).
 		local servers = {
 			pyright = {
+				disableOrganizeImports = true,
 				before_init = function(_, config)
 					if not config.root_dir then
 						return
