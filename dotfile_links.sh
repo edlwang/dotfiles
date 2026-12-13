@@ -70,6 +70,7 @@ shared/agent-instructions.md|~/.gemini/antigravity-cli/AGENTS.md|gemini/antigrav
 shared/agent-instructions.md|~/.gemini/GEMINI.md|
 sway/config|sway/config||desktop
 sway/file-finder.sh|sway/file-finder.sh|sway|desktop
+sway/inactive-windows-transparency.py|sway/inactive-windows-transparency.py|sway|desktop
 sway/keybindings.sh|sway/keybindings.sh|sway|desktop
 sway/power-menu.sh|sway/power-menu.sh|sway|desktop
 sway/tree-viewer.sh|sway/tree-viewer.sh|sway|desktop

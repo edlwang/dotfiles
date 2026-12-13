@@ -214,6 +214,12 @@ ensure_tmp_dir() {
 }
 
 check_sway() {
+	if command -v python3 >/dev/null 2>&1; then
+		run_quiet "Sway transparency helper syntax" python3 -c \
+			'from pathlib import Path; path = Path("sway/inactive-windows-transparency.py"); compile(path.read_bytes(), str(path), "exec")'
+	else
+		skip "Sway transparency helper syntax (Python 3 unavailable)"
+	fi
 	if ! command -v sway >/dev/null 2>&1; then
 		skip "Sway config validation (Sway unavailable)"
 	elif ! ensure_tmp_dir; then

@@ -81,8 +81,10 @@ fi
 
 require_command "Bash" "Install Bash from your distribution." bash
 require_command "Git" "Install Git; it bootstraps and updates Neovim plugins." git
+uv_label=uv
 if [[ "$mode" == desktop ]]; then
     check_tool=require_command
+    uv_label="uv (used by Sway window transparency)"
     require_command "WezTerm" "Install WezTerm as described in README.md." wezterm
     if clipboard="$(first_cmd wl-copy xclip xsel)"; then
         pass "Linux clipboard provider: $clipboard"
@@ -95,7 +97,7 @@ else
     else fail "The OpenSSH client is required to use the shared SSH config."; fi
 fi
 "$check_tool" "Starship" "Install Starship from starship.rs." starship
-"$check_tool" "uv" "Install uv from astral.sh/uv, then re-run setup." uv
+"$check_tool" "$uv_label" "Install uv from astral.sh/uv, then re-run setup." uv
 "$check_tool" "Node.js" "Install Node.js and ensure node or nodejs is on PATH." node nodejs
 "$check_tool" "npm" "Install npm for Mason and markdown-preview." npm
 "$check_tool" "ripgrep" "Install ripgrep (the executable is rg)." rg

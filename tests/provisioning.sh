@@ -50,6 +50,10 @@ case "$*" in
         mkdir -p "$HOME/py313/bin"
         printf '%s\n' '# fixture' > "$HOME/py313/bin/activate"
         ;;
+    "run --no-project --with i3ipc $XDG_CONFIG_HOME/sway/inactive-windows-transparency.py --help")
+        [[ $# == 6 && -f "$5" && ! -e "$HOME/fail-uv" ]] || exit 1
+        printf '%s\n' "transparency (UV_OFFLINE=${UV_OFFLINE:-})" >> "$HOME/transparency.log"
+        ;;
     'generate-shell-completion bash')
         if [[ -e "$HOME/fail-uv" ]]; then exit 1; fi
         printf '%s\n' '# uv completion'
@@ -166,7 +170,7 @@ touch "$home/fail-uv"
 output=$(isolated PATH="$bin:$desktop_bin" UV_OFFLINE=1 "$repo/init.sh" --headless 2>&1)
 [[ $output == *"'uv venv' failed"* && $output == *'Generating bash completions'* ]]
 [[ $(< "$home/uv.log") == 'venv (UV_OFFLINE=1)' ]]
-[[ ! -e "$home/py313" && ! -e "$home/systemctl.log" ]]
+[[ ! -e "$home/py313" && ! -e "$home/systemctl.log" && ! -e "$home/transparency.log" ]]
 assert_shared
 
 # Desktop from an SSH connection still provisions all desktop features.
@@ -188,6 +192,11 @@ assert_link profile "$home/.profile"
 assert_link wezterm "$config/wezterm"
 assert_link environment.d/ssh-agent.conf "$config/environment.d/ssh-agent.conf"
 assert_link sway/config "$config/sway/config"
+assert_link sway/inactive-windows-transparency.py "$config/sway/inactive-windows-transparency.py"
+[[ $(< "$home/transparency.log") == 'transparency (UV_OFFLINE=1)' ]]
+output=$(isolated PATH="$bin:$desktop_bin" "$repo/doctor.sh") || :
+[[ $output == *"PASS: $config/sway/inactive-windows-transparency.py -> $repo/sway/inactive-windows-transparency.py"* ]]
+[[ $(< "$home/transparency.log") == 'transparency (UV_OFFLINE=1)' ]]
 assert_link sway/window-switcher.sh "$config/sway/window-switcher.sh"
 assert_link swaylock/config "$config/swaylock/config"
 assert_link waybar/config.jsonc "$config/waybar/config"
@@ -218,6 +227,7 @@ assert_link bashrc "$home/.bashrc"
 cmp "$repo/sway/config.local.example" "$config/sway/config.local"
 [[ $(< "$completion") == '# uv completion' ]]
 grep -q 'could not generate uv completion' "$work/desktop-conflict.log"
+grep -q 'Could not prepare Sway window transparency' "$work/desktop-conflict.log"
 if [[ -f /usr/lib/systemd/user/ssh-agent.socket && $EUID != 0 ]]; then
     grep -q 'Could not enable ssh-agent.socket' "$work/desktop-conflict.log"
 fi

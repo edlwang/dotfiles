@@ -154,6 +154,7 @@ recover from a startup problem.
 │   └── tmux-testing.md                 Manual test checklist for the command layer
 ├── sway/config         Linux Sway config → ~/.config/sway/config (or $XDG_CONFIG_HOME/sway/config)
 ├── sway/file-finder.sh  Fuzzel file finder → installed alongside the Sway config
+├── sway/inactive-windows-transparency.py  Window opacity helper → installed alongside the Sway config
 ├── sway/keybindings.sh Fuzzel keybinding finder → ~/.config/sway/keybindings.sh (or $XDG_CONFIG_HOME/sway/keybindings.sh)
 ├── sway/power-menu.sh  Fuzzel system menu → ~/.config/sway/power-menu.sh (or $XDG_CONFIG_HOME/sway/power-menu.sh)
 ├── sway/tree-viewer.sh  Fuzzel Sway tree viewer → installed alongside the Sway config
@@ -447,6 +448,13 @@ If `config.local` is missing from the Sway config directory, setup copies
 `sway/config.local.example` there. Replace the placeholders in your copy before
 loading the Sway config. Re-running setup preserves your local file.
 
+Sway starts the window transparency helper at login. The focused window stays
+fully opaque and inactive windows use 85% opacity across workspaces. Desktop
+setup prepares the helper's `i3ipc` dependency through `uv` and may download
+it. Setup warns and continues if that step fails. `doctor.sh` checks for `uv`
+and verifies the installed helper symlink. Sign out of Sway and back in after
+setup to start the helper.
+
 Setup also links `fcitx5/conf/waylandim.conf` and backs up any replaced file
 under `fcitx5/conf/` in the backup directory. `PersistentVirtualKeyboard=True`
 keeps the Fcitx5 virtual keyboard across input-method activations to work
@@ -505,8 +513,9 @@ or `swaync-client --reload-css`.
 
 `doctor.sh` checks the Sway, swaylock, Fuzzel, Waybar, swaync, and nmtui symlinks
 and the optional `wlsunset` command on Linux. `check.sh` validates the
-Sway helpers' and night-light helper's shell syntax and checks the Sway config
-with a headless backend when Sway is installed.
+Sway helpers' and night-light helper's shell syntax and the transparency
+helper's Python syntax. It also checks the Sway config with a headless backend
+when Sway is installed.
 Install Sway, swaylock, Fuzzel, and Waybar separately. The Waybar GPU module
 uses Python 3 and reads AMD GPU metrics from `/sys/class/drm/card1/device`.
 Apply Sway config edits from an active session with `Mod4+Shift+c` (the

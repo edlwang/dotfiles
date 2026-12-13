@@ -144,6 +144,19 @@ seed_sway_local_config() {
     fi
 }
 
+prepare_sway_transparency() {
+    if ! have_cmd uv; then
+        warn "uv is unavailable; install it for Sway window transparency, then re-run setup."
+        return
+    fi
+
+    echo "Preparing Sway window transparency"
+    # The helper imports i3ipc before handling --help, which exits before opening Sway IPC.
+    if ! uv run --no-project --with i3ipc "$config_dir/sway/inactive-windows-transparency.py" --help >/dev/null; then
+        warn "Could not prepare Sway window transparency; re-run setup to retry."
+    fi
+}
+
 enable_ssh_agent_socket() {
     if [ ! -f /usr/lib/systemd/user/ssh-agent.socket ]; then
         warn "The distribution ssh-agent.socket is missing; check openssh-clients."
@@ -170,12 +183,13 @@ chmod 700 "$HOME/.ssh"
 # OpenSSH requires the shared client config to be writable only by its owner.
 find "$DOTFILES_PATH/ssh/config" -maxdepth 0 -perm /022 -exec chmod go-w -- {} +
 for_each_dotfile_link setup_symlink "$mode" "$shell_conflicts"
+ensure_tools_on_path
 if [[ "$mode" == desktop ]]; then
     seed_sway_local_config
     enable_ssh_agent_socket
+    prepare_sway_transparency
 fi
 
-ensure_tools_on_path
 setup_pyenv
 setup_completions
 

@@ -279,6 +279,9 @@ bindsym $mod+Mod1+k exec keepassxc || flatpak run org.keepassxc.KeePassXC
 # wlsunset
 exec "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/nightlight.sh" start -l $latitude -L $longitude
 
+# Dim inactive windows using transparency
+exec uv run --no-project --with i3ipc "${XDG_CONFIG_HOME:-$HOME/.config}/sway/inactive-windows-transparency.py" --opacity 0.85 --global-focus
+
 # Idle and Power
 exec swayidle -w \
     timeout 60 'pgrep -x swaylock >/dev/null && swaymsg "output * power off"' \
