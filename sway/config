@@ -292,9 +292,6 @@ exec swayidle -w \
     before-sleep '$lock_command' \
     lock '$lock_command'
 
-# tailscale
-exec tailscale systray
-
 # notifications
 exec swaync
 
@@ -303,6 +300,9 @@ exec /usr/libexec/polkit-mate-authentication-agent-1
 
 # asahi tray shenanigans
 exec ~/.local/bin/xembsni
+
+# XDG application autostart
+include /usr/share/sway-systemd/95-xdg-desktop-autostart.conf
 
 #fcitx5
 exec fcitx5 -d 
