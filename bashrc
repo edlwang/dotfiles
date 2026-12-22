@@ -23,6 +23,9 @@ else
     return
 fi
 
+# Pick up Juliaup in interactive shells even before the next login.
+path_prepend "$HOME/.juliaup/bin"
+
 alias ls='ls --color=auto'
 
 # don't put duplicate lines or lines starting with space in the history.
@@ -57,6 +60,11 @@ if ! shopt -oq posix; then
   elif [ -f /etc/bash_completion ]; then
     . /etc/bash_completion
   fi
+fi
+
+# Juliaup and Julia channel completion.
+if have_cmd juliaup && [ -r "$HOME/.julia/juliaup/completions/bash.sh" ]; then
+    . "$HOME/.julia/juliaup/completions/bash.sh"
 fi
 
 

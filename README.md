@@ -70,9 +70,10 @@ cd "$HOME/dotfiles"
 
 The installer needs Bash and standard Linux file utilities. Use the site's
 available Git, OpenSSH and Neovim (0.11 or newer). Starship, uv, fzf, Cargo,
-Pixi, completion tooling and the coding-agent executables are optional for
-setup. The installer runs without root, a user systemd manager or Fedora
-packages. Use site-supported software and environment modules where available.
+Pixi, Juliaup, completion tooling and the coding-agent executables are
+optional for setup. The installer runs without root, a user systemd manager or
+Fedora packages. Use site-supported software and environment modules where
+available.
 
 On a headless machine, setup warns and leaves the shell startup chain in place
 if it finds an unmanaged `~/.profile`, `~/.bash_profile`, `~/.bashrc`,
@@ -310,6 +311,8 @@ What each is for:
   sources it and `init.sh` writes per-tool completion files into its completions dir
   for it to lazy-load; without the package those files never load and you fall back
   to bash's default completion.
+- **Juliaup** *(optional)* — Julia version manager. See
+  [Juliaup setup](#juliaup-setup) for installation with dotfile-managed PATH.
 - **TeX distribution + PDF viewer** *(optional)* — only for LaTeX via VimTeX /
   the `texlab` LSP.
 
@@ -525,11 +528,12 @@ configured reload binding).
 
 - **`~/.profile`** is POSIX shell code for the login environment. It loads
   readable `~/.local/bin/env` and `~/.cargo/env` scripts, then puts existing
-  `~/.local/bin` and `~/.pixi/bin` directories first in that order. The shared
-  `~/.shellenv` helper removes prior occurrences of those entries. The profile
-  uses the packaged `$XDG_RUNTIME_DIR/ssh-agent.socket` when that socket exists
-  and no agent is already configured. It preserves SSH-forwarded sockets and
-  explicit agent paths. Shell startup does not start an agent.
+  `~/.juliaup/bin`, `~/.local/bin` and `~/.pixi/bin` directories first in that
+  order. The shared `~/.shellenv` helper removes prior occurrences of those
+  entries. The profile uses the packaged `$XDG_RUNTIME_DIR/ssh-agent.socket`
+  when that socket exists and no agent is already configured. It preserves
+  SSH-forwarded sockets and explicit agent paths. Shell startup does not start
+  an agent.
 - **`~/.bash_profile`** runs after `/etc/profile` in a Bash login shell. It
   sources `~/.profile` first and then `~/.bashrc`. Bash gives this file priority
   over `~/.bash_login` and `~/.profile`. Setup leaves any logout file in place.
@@ -538,7 +542,9 @@ configured reload binding).
   non-login Bash, including remote commands for which Bash reads
   `~/.bashrc`. The system file guards its own repeated sourcing. The rest of
   the file sets the prompt, history, editor preference, aliases, completion
-  and keybindings for interactive Bash. `~/.bashrc.local` runs last.
+  and keybindings for interactive Bash. It also adds the Juliaup bin directory
+  if present and loads its Bash completions when available. `~/.bashrc.local`
+  runs last.
 - **The prompt comes from starship** (which you install). `bashrc` runs `starship
   init bash` when it's present, else falls back to a simple, portable `PS1`, so the
   shell stays usable without it.
@@ -577,6 +583,33 @@ configured reload binding).
   `init.sh` to refresh them after a tool upgrade.
 - `gitconfig` rewrites `https://github.com/` push URLs to SSH
   (`git@github.com:`).
+
+### Juliaup setup
+
+Juliaup is optional. For a new installation, use its default install location
+and disable shell startup file modifications, since those files are managed by
+this repository:
+
+```bash
+curl -fsSL https://install.julialang.org | sh -s -- --add-to-path=no
+```
+
+For an existing Juliaup installation, disable automatic PATH management with
+`juliaup config modifypath false`. This removes any Juliaup-managed blocks in
+shell startup files. Apply the dotfiles with `source ~/.bashrc` and verify with
+`juliaup config modifypath` and `julia --version`.
+
+If a fresh installation has not generated Bash completions, create the file
+that `bashrc` loads:
+
+```bash
+mkdir -p "$HOME/.julia/juliaup/completions"
+juliaup completions bash > "$HOME/.julia/juliaup/completions/bash.sh"
+source ~/.bashrc
+```
+
+See the [Juliaup documentation](https://github.com/JuliaLang/juliaup) for
+installation options and version management.
 
 ### Desktop session and SSH agent
 

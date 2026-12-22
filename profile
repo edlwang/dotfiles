@@ -10,6 +10,7 @@ if [ -r "$HOME/.shellenv" ]; then
     . "$HOME/.shellenv"
     path_prepend "$HOME/.pixi/bin"
     path_prepend "$HOME/.local/bin"
+    path_prepend "$HOME/.juliaup/bin"
 fi
 
 # Keep a forwarded or explicitly configured agent. Use the packaged desktop
