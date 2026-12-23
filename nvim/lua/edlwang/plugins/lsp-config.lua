@@ -155,7 +155,7 @@ return {
 		vim.list_extend(ensure_installed, {
 			"stylua", -- Lua formatter, run by conform
 		})
-		require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
+		require("mason-tool-installer").setup({ ensure_installed = ensure_installed, run_on_start = false })
 
 		-- `automatic_enable` (on by default) calls vim.lsp.enable() on every
 		-- installed Mason package that maps to an lspconfig name. The mason
@@ -170,5 +170,7 @@ return {
 				exclude = { "stylua" },
 			},
 		})
+		-- Install missing tools when the lazy-loaded LSP stack initializes.
+		vim.cmd("MasonToolsInstall")
 	end,
 }
